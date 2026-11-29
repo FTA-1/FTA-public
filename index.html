@@ -1105,10 +1105,58 @@ function finish(){const tot=curLesson.quiz.length,pct=Math.round(qScore/tot*100)
  $('overlay').style.display='flex'}
 function closeDlg(p){$('overlay').style.display='none';if(p)go('academy');else{qIdx=0;qScore=0;show('quiz');renderQ()}}
 /* ---------- JOURNAL ---------- */
-function renderJournal(){const el=$('tlist');
- if(!S.trades.length){el.innerHTML='<div style="text-align:center;padding:50px 20px;color:var(--mut)">✏️<br><br>No trades yet. Start journaling!</div>';return}
- el.innerHTML=[...S.trades].reverse().map(t=>{const d=latest(t),n=net(t);
- return`<div class="card" onclick="openDetail('${t.id}')"><div style="flex:1"><div class="lt">${d.pair} <span class="chip ${d.dir==='BUY'?'buy':'sell'}">${d.dir}</span>${edited(t)?`<span class="badge">edited ×${edited(t)}</span>`:''}</div><div class="st">${d.ref} • ${String(d.ct).replace('T',' ')} • closed by ${d.closedBy}</div></div><div class="big ${n>=0?'pos':'neg'}">${n>=0?'+':''}${n.toFixed(2)}</div></div>`}).join('')}
+  // FIX-5A: Escape untrusted values before inserting them into HTML.
+function escapeHTML(value){
+ return String(value ?? '').replace(/[&<>"']/g,function(char){
+  return {
+   '&':'&amp;',
+   '<':'&lt;',
+   '>':'&gt;',
+   '"':'&quot;',
+   "'":'&#39;'
+  }[char];
+ });
+}
+function renderJournal(){
+ const el=$('tlist');
+
+ if(!S.trades.length){
+  el.innerHTML='<div style="text-align:center;padding:50px 20px;color:var(--mut)">✏️<br><br>No trades yet. Start journaling!</div>';
+  return;
+ }
+
+ el.innerHTML=[...S.trades].reverse().map(t=>{
+  const d=latest(t),n=net(t);
+  const dir=d.dir==='BUY'?'BUY':'SELL';
+  const dirClass=dir==='BUY'?'buy':'sell';
+
+  return `
+   <div class="card" data-trade-id="${escapeHTML(t.id)}">
+    <div style="flex:1">
+     <div class="lt">
+      ${escapeHTML(d.pair)}
+      <span class="chip ${dirClass}">${dir}</span>
+      ${edited(t)?`<span class="badge">edited ×${escapeHTML(edited(t))}</span>`:''}
+     </div>
+     <div class="st">
+      ${escapeHTML(d.ref)} •
+      ${escapeHTML(String(d.ct).replace('T',' '))} •
+      closed by ${escapeHTML(d.closedBy)}
+     </div>
+    </div>
+    <div class="big ${n>=0?'pos':'neg'}">
+     ${n>=0?'+':''}${Number(n).toFixed(2)}
+    </div>
+   </div>`;
+ }).join('');
+
+ // FIX-5A: No user-controlled values inside inline JavaScript.
+ el.querySelectorAll('[data-trade-id]').forEach(card=>{
+  card.addEventListener('click',function(){
+   openDetail(this.dataset.tradeId);
+  });
+ });
+}
 function setDir(d){curDir=d;$('segB').className=d==='BUY'?'onb':'';$('segS').className=d==='SELL'?'ons':''}
 const val=id=>$(id).value.trim();
 function validate(){const req=['f_ref','f_pair','f_lots','f_open','f_close','f_ot','f_ct','f_tp','f_sl','f_pl'];
@@ -1127,14 +1175,75 @@ function saveTrade(){const d={ref:val('f_ref'),pair:val('f_pair').toUpperCase(),
  save();go('journal')}
 function openDetail(id){detailId=id;detailTab='data';renderDetail();show('detail')}
 function dtab(t){detailTab=t;renderDetail()}
-const row=(l,v)=>`<div class="drow"><span>${l}</span><b>${v}</b></div>`;
-function renderDetail(){const t=S.trades.find(x=>x.id===detailId);if(!t)return;const d=latest(t),n=net(t);
- $('dtitle').textContent=d.pair+' '+d.dir;
- $('dtabs').innerHTML=`<div class="tab2 ${detailTab==='data'?'on':''}" onclick="dtab('data')">Data</div><div class="tab2 ${detailTab==='history'?'on':''}" onclick="dtab('history')">History (${t.versions.length})</div>`;
+// FIX-5A: Escape both labels and values in journal detail rows.
+const row=(l,v)=>
+ `<div class="drow"><span>${escapeHTML(l)}</span><b>${escapeHTML(v)}</b></div>`;
+
+function renderDetail(){
+ const t=S.trades.find(x=>x.id===detailId);
+ if(!t)return;
+
+ const d=latest(t),n=net(t);
+
+ // textContent safely displays the trade pair and direction.
+ $('dtitle').textContent=String(d.pair)+' '+String(d.dir);
+
+ $('dtabs').innerHTML=`
+  <div class="tab2 ${detailTab==='data'?'on':''}" onclick="dtab('data')">Data</div>
+  <div class="tab2 ${detailTab==='history'?'on':''}" onclick="dtab('history')">History (${t.versions.length})</div>
+ `;
+
  if(detailTab==='data'){
- $('dbody').innerHTML=`<div class="big ${n>=0?'pos':'neg'}" style="text-align:center;margin:18px">${n>=0?'+':''}${n.toFixed(2)} USD</div>`+row('Result',n>=0?'Profitable':'Loss')+row('Reference',d.ref)+row('Lots',d.lots)+row('Open price',d.open)+row('Close price',d.close)+row('Open time',String(d.ot).replace('T',' '))+row('Close time',String(d.ct).replace('T',' '))+row('Closed by',d.closedBy)+row('TP set',d.tp)+row('SL set',d.sl)+row('Swap',d.swap)+row('Commission',d.comm)+(d.tf?row('Timeframe',d.tf):'');
- $('dfoot').innerHTML=`<button class="btn" onclick="openForm('${t.id}')">✏️ Edit (reason required)</button>`}
- else{$('dbody').innerHTML=t.versions.map((v,i)=>`<div class="card" style="display:block"><div class="lt">v${i+1} — ${String(v.at).replace('T',' ').slice(0,16)}</div><div class="st">${i===0?'Original entry':'Reason: '+v.reason}</div><div class="st">P/L ${v.data.pl} • lots ${v.data.lots} • close ${v.data.close} • ${v.data.closedBy}</div></div>`).join('');$('dfoot').innerHTML=''}}
+
+  $('dbody').innerHTML=
+   `<div class="big ${n>=0?'pos':'neg'}" style="text-align:center;margin:18px">
+    ${n>=0?'+':''}${Number(n).toFixed(2)} USD
+   </div>`+
+   row('Result',n>=0?'Profitable':'Loss')+
+   row('Reference',d.ref)+
+   row('Lots',d.lots)+
+   row('Open price',d.open)+
+   row('Close price',d.close)+
+   row('Open time',String(d.ot).replace('T',' '))+
+   row('Close time',String(d.ct).replace('T',' '))+
+   row('Closed by',d.closedBy)+
+   row('TP set',d.tp)+
+   row('SL set',d.sl)+
+   row('Swap',d.swap)+
+   row('Commission',d.comm)+
+   (d.tf?row('Timeframe',d.tf):'');
+
+  $('dfoot').innerHTML=`
+   <button class="btn" id="journalEditBtn">✏️ Edit (reason required)</button>
+  `;
+
+  // FIX-5A: Trade ID is passed as data, not inline JavaScript.
+  $('journalEditBtn').addEventListener('click',function(){
+   openForm(t.id);
+  });
+
+ }else{
+
+  $('dbody').innerHTML=t.versions.map((v,i)=>`
+   <div class="card" style="display:block">
+    <div class="lt">
+     v${i+1} — ${escapeHTML(String(v.at).replace('T',' ').slice(0,16))}
+    </div>
+    <div class="st">
+     ${i===0?'Original entry':'Reason: '+escapeHTML(v.reason)}
+    </div>
+    <div class="st">
+     P/L ${escapeHTML(v.data.pl)} •
+     lots ${escapeHTML(v.data.lots)} •
+     close ${escapeHTML(v.data.close)} •
+     ${escapeHTML(v.data.closedBy)}
+    </div>
+   </div>
+  `).join('');
+
+  $('dfoot').innerHTML='';
+ }
+}
 /* ---------- CSV ---------- */
 const esc=v=>`"${String(v).replace(/"/g,'""')}"`;
 function exportCSV(){if(!S.trades.length){toast('Nothing to export yet');return}
