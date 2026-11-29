@@ -1270,7 +1270,7 @@ function calc(){const ts=[...S.trades].sort((a,b)=>new Date(latest(a).ct)-new Da
  return{count:ts.length,wins,losses:ts.length-wins,wr:ts.length?wins/ts.length*100:0,total,eq,ts}}
 function session(d){const h=(d instanceof Date?d:new Date(d)).getUTCHours();
  if(h>=12&&h<21)return'New York';if(h>=7&&h<12)return'London';if(h>=0&&h<2)return'Tokyo';return'Sydney'}
-function group(ts,f){const m={};ts.forEach(t=>{const k=f(latest(t),t);const o=m[k]=m[k]||{n:0,net:0,w:0};o.n++;const x=net(t);o.net+=x;if(x>0)o.w++});return m}
+function group(ts,f){const m=Object.create(null);ts.forEach(t=>{const k=String(f(latest(t),t)??'');const o=m[k]=m[k]||{n:0,net:0,w:0};o.n++;const x=net(t);o.net+=x;if(x>0)o.w++});return m}
 function drawEquity(id,eq){const c=$(id);if(!c)return;const x=c.getContext('2d');const w=c.width=c.offsetWidth,h=c.height=180;x.clearRect(0,0,w,h);
  if(eq.length<2){x.fillStyle='#f6c516';x.font='14px Roboto';x.textAlign='center';x.fillText('No chart data available.',w/2,h/2);return}
  const mn=Math.min(0,...eq),mx=Math.max(0,...eq);
@@ -1281,7 +1281,7 @@ function drawEquity(id,eq){const c=$(id);if(!c)return;const x=c.getContext('2d')
 function renderDash(){const c=calc();$('d_tr').textContent=c.count;$('d_wr').textContent=c.wr.toFixed(1)+'%';$('d_pl').textContent=(c.total>=0?'+$':'-$')+Math.abs(c.total).toFixed(2);$('d_pl').className=c.total>=0?'pos':'neg';$('d_pts').textContent=S.points;$('d_tier').textContent=tierName();drawEquity('eq0',c.eq)}
 function renderStats(){const c=calc();$('s_tr').textContent=c.count;$('s_wr').textContent=c.wr.toFixed(1)+'%';$('s_pl').textContent=(c.total>=0?'+$':'-$')+Math.abs(c.total).toFixed(2);$('s_pl').className=c.total>=0?'pos':'neg';$('s_wl').textContent=c.wins+' / '+c.losses;drawEquity('eq1',c.eq);
  if(!S.pro){$('adv').innerHTML='<div class="lockcard">🔒 PRO FEATURE<br><span class="st">Pair / session / timeframe / closed-by breakdowns + AI analytics unlock with Pro. No free trial.</span></div>';return}
- const mk=(ti,o)=>`<h3 style="padding:14px 16px 6px">${ti}</h3>`+Object.entries(o).map(([k,v])=>`<div class="drow"><span>${k} — ${v.n} trades • ${Math.round(v.w/v.n*100)}% win</span><b class="${v.net>=0?'pos':'neg'}">${v.net>=0?'+':''}${v.net.toFixed(2)}</b></div>`).join('');
+ const mk=(ti,o)=>`<h3 style="padding:14px 16px 6px">${escapeHTML(ti)}</h3>`+Object.entries(o).map(([k,v])=>`<div class="drow"><span>${escapeHTML(k)} — ${v.n} trades • ${Math.round(v.w/v.n*100)}% win</span><b class="${v.net>=0?'pos':'neg'}">${v.net>=0?'+':''}${v.net.toFixed(2)}</b></div>`).join('');
  $('adv').innerHTML=mk('By pair',group(c.ts,d=>d.pair))+mk('By session',group(c.ts,d=>session(d.ct)))+mk('By direction',group(c.ts,d=>d.dir))+mk('By closed-by',group(c.ts,d=>d.closedBy))+(c.ts.some(t=>latest(t).tf)?mk('By timeframe',group(c.ts.filter(t=>latest(t).tf),d=>d.tf)):'')}
 /* ---------- PLANS / RANK / SIGNALS ---------- */
 function paintPlans(){['free','pro','ult','life'].forEach(p=>$('p_'+p).className='plan'+(selPlan===p?' sel':''))}
