@@ -1059,7 +1059,12 @@ function show(n){document.querySelectorAll('.screen').forEach(s=>s.classList.rem
  const nav={lesson:'academy',quiz:'academy',form:'journal',detail:'journal'}[n]||n;
  document.querySelectorAll('.nitem').forEach(t=>t.classList.remove('on'));const t=$('n-'+nav);if(t)t.classList.add('on');window.scrollTo(0,0)}
 function go(n){if(n==='academy')renderAcademy();if(n==='journal')renderJournal();if(n==='dash')renderDash();if(n==='stats')renderStats();if(n==='rank')renderRank();if(n==='signals')renderSignals();if(n==='plans')paintPlans();if(n==='settings'){$('tier').textContent=tierName();$('s_pts').textContent=S.points}show(n)}
-function tierName(){return S.ult?'Ultimate Pro':S.tier==='life'?'Lifetime Founder':S.pro?'Pro':'Free'}
+function tierName(){
+  if(S.tier==='life') return 'Lifetime Ultimate';
+  if(S.ult) return 'Ultimate Pro';
+  if(S.pro) return 'Pro';
+  return 'Free';
+}
 /* ---------- ACADEMY ---------- */
 function statusOf(l){
  if(S.done.includes(l.id))return'done';
