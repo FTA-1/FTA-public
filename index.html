@@ -1663,7 +1663,9 @@ var _show2=show;show=function(n){_show2(n);drawEquity()};
   function setLocalTier(t){
     if(!hasApp()){ return false; }
     if(t==='pro'||t==='ultimate'||t==='lifetime'){
-      S.pro=true; S.ult=(t==='ultimate'); S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
+S.pro=true;
+S.ult=(t==='ultimate'||t==='lifetime');
+S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
     } else {
       S.pro=false; S.ult=false; S.tier='free';
     }
