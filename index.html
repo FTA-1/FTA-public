@@ -1251,18 +1251,162 @@ function exportCSV(){if(!S.trades.length){toast('Nothing to export yet');return}
  S.trades.forEach(t=>{const d=latest(t);L.push([d.ref,d.ot.slice(0,10),d.pair,d.dir,d.lots,d.open,d.close,d.ot,d.ct,d.closedBy,d.tp,d.sl,d.pl,d.swap,d.comm,net(t).toFixed(2),edited(t),t.versions[t.versions.length-1].reason].map(esc).join(','))});
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\n')],{type:'text/csv'}));a.download='fta-journal.csv';a.click();toast('Journal exported ✓')}
 function doImport(){if(!S.pro&&S.trades.length>=JOURNAL_FREE){toast('👑 Free limit reached — Pro unlocks unlimited + imports');return}$('csvin').click()}
-function parseCSV(t){const r=[];let row=[],cur='',q=false;
- for(let i=0;i<t.length;i++){const c=t[i];
- if(q){if(c=='"'){if(t[i+1]=='"'){cur+='"';i++}else q=false}else cur+=c}
- else{if(c=='"')q=true;else if(c==','){row.push(cur);cur=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(cur);r.push(row);row=[];cur=''}else cur+=c}}
- if(cur||row.length){row.push(cur);r.push(row)}return r}
-function importCSV(f){if(!f)return;const r=new FileReader();
- r.onload=()=>{try{const rows=parseCSV(r.result);const head=rows.shift();const ix={};head.forEach((h,i)=>ix[h]=i);let n=0;
- rows.forEach(R=>{const g=k=>(R[ix[k]]||'').trim();if(!g('ref'))return;
- const d={ref:g('ref'),pair:g('pair'),dir:g('dir')||'BUY',lots:g('lots'),open:g('open_price'),close:g('close_price'),ot:g('open_time'),ct:g('close_time'),closedBy:g('closed_by')||'MANUAL',tp:g('tp'),sl:g('sl'),pl:parseFloat(g('pl'))||0,swap:parseFloat(g('swap'))||0,comm:parseFloat(g('comm'))||0,tf:''};
- S.trades.push({id:'t'+Date.now()+'_'+n,versions:[{data:d,reason:'Imported from CSV',at:new Date().toISOString()}]});n++});
- save();renderJournal();toast(`Imported ${n} trades ✓`)}catch(e){toast('Import failed — use the app export format')}};
- r.readAsText(f)}
+// FIX-5C: Strict, bounded and all-or-nothing CSV import.
+function parseCSV(t){
+ const rows=[];
+ let row=[],cur='',quoted=false,closedQuote=false;
+ for(let i=0;i<t.length;i++){
+  const c=t[i];
+  if(quoted){
+   if(c==='"'){
+    if(t[i+1]==='"'){cur+='"';i++}
+    else{quoted=false;closedQuote=true}
+   }else cur+=c;
+  }else{
+   if(c==='"'){
+    if(cur.length||closedQuote)throw Error('Invalid quote');
+    quoted=true;
+   }else if(c===','){
+    row.push(cur);cur='';closedQuote=false;
+   }else if(c==='\n'||c==='\r'){
+    if(c==='\r'&&t[i+1]==='\n')i++;
+    row.push(cur);rows.push(row);
+    row=[];cur='';closedQuote=false;
+    if(rows.length>2001)throw Error('Too many rows');
+   }else{
+    if(closedQuote)throw Error('Unexpected text after quote');
+    cur+=c;
+   }
+  }
+ }
+ if(quoted)throw Error('Unclosed quote');
+ if(cur.length||row.length){
+  row.push(cur);rows.push(row);
+ }
+ return rows;
+}
+
+function importCSV(f){
+ if(!f)return;
+ const MAX_BYTES=2*1024*1024;
+ const MAX_ROWS=2000;
+
+ if(f.size>MAX_BYTES){
+  toast('CSV too large — maximum 2 MB');
+  return;
+ }
+
+ const r=new FileReader();
+
+ r.onload=()=>{
+  try{
+   let text=String(r.result||'');
+   if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);
+
+   const rows=parseCSV(text);
+   if(!rows.length)throw Error('Empty CSV');
+
+   const head=rows.shift().map(h=>h.trim().toLowerCase());
+   const ix=Object.create(null);
+
+   head.forEach((h,i)=>{
+    if(!h||Object.prototype.hasOwnProperty.call(ix,h))
+     throw Error('Invalid or duplicate header');
+    ix[h]=i;
+   });
+
+   const required=[
+    'ref','pair','dir','lots','open_price','close_price',
+    'open_time','close_time','closed_by','tp','sl','pl'
+   ];
+
+   required.forEach(k=>{
+    if(!Object.prototype.hasOwnProperty.call(ix,k))
+     throw Error('Missing column: '+k);
+   });
+
+   const dataRows=rows.filter(R=>R.some(v=>String(v).trim()!==''));
+
+   if(!dataRows.length)throw Error('No trades found');
+   if(dataRows.length>MAX_ROWS)throw Error('Too many trades');
+
+   const number=(value,name,positive=false)=>{
+    if(String(value).trim()==='')throw Error('Missing '+name);
+    const n=Number(value);
+    if(!Number.isFinite(n)||(positive&&n<=0))
+     throw Error('Invalid '+name);
+    return n;
+   };
+
+   const date=(value,name)=>{
+    const v=String(value).trim();
+    if(!v||!Number.isFinite(Date.parse(v)))
+     throw Error('Invalid '+name);
+    return v;
+   };
+
+   const imported=dataRows.map((R,i)=>{
+    if(R.length>head.length)throw Error('Extra CSV fields');
+
+    const g=k=>String(R[ix[k]]??'').trim();
+    const ref=g('ref'),pair=g('pair').toUpperCase();
+    const dir=g('dir').toUpperCase();
+    const closedBy=(g('closed_by')||'MANUAL').toUpperCase();
+
+    if(!ref||ref.length>100)throw Error('Invalid trade reference');
+    if(!/^[A-Z0-9._/-]{2,20}$/.test(pair))
+     throw Error('Invalid currency pair');
+    if(!['BUY','SELL'].includes(dir))
+     throw Error('Invalid direction');
+    if(!['TP','SL','MANUAL'].includes(closedBy))
+     throw Error('Invalid closed-by value');
+
+    const d={
+     ref,pair,dir,
+     lots:number(g('lots'),'lots',true),
+     open:number(g('open_price'),'open price',true),
+     close:number(g('close_price'),'close price',true),
+     ot:date(g('open_time'),'open time'),
+     ct:date(g('close_time'),'close time'),
+     closedBy,
+     tp:number(g('tp'),'take profit',true),
+     sl:number(g('sl'),'stop loss',true),
+     pl:number(g('pl'),'profit/loss'),
+     swap:g('swap')===''?0:number(g('swap'),'swap'),
+     comm:g('comm')===''?0:number(g('comm'),'commission'),
+     tf:''
+    };
+
+    return{
+     id:'t'+Date.now()+'_'+i,
+     versions:[{
+      data:d,
+      reason:'Imported from CSV',
+      at:new Date().toISOString()
+     }]
+    };
+   });
+
+   if(!S.pro&&S.trades.length+imported.length>JOURNAL_FREE){
+    toast('Free journal limit reached — Pro is required for this import');
+    return;
+   }
+
+   // Only modify the journal after every row passes validation.
+   S.trades.push(...imported);
+   save();
+   renderJournal();
+   toast(`Imported ${imported.length} trades ✓`);
+
+  }catch(e){
+   console.error('FTA CSV import rejected:',e);
+   toast('Import rejected — check CSV format and trade data');
+  }
+ };
+
+ r.onerror=()=>toast('Could not read CSV file');
+ r.readAsText(f);
+}
 /* ---------- STATS ---------- */
 function calc(){const ts=[...S.trades].sort((a,b)=>new Date(latest(a).ct)-new Date(latest(b).ct));
  let cum=0,wins=0,total=0;const eq=[0];
