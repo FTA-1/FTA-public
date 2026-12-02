@@ -1468,38 +1468,64 @@ async function buyViaPlay(pid){
       return;
     }
 
-    const req = new PaymentRequest(
+        const req = new PaymentRequest(
       [{
         supportedMethods: 'https://play.google.com/billing',
         data: { sku: pid }
-      }]
+      }],
+      {
+        total: {
+          label: 'Forex Trading Academy',
+          amount: { currency: 'USD', value: '0' }
+        }
+      }
     );
 
     const res = await req.show();
     const token = res.details && res.details.purchaseToken;
 
     if (!token) {
+      await res.complete('fail');
       toast('Purchase token missing. Contact support.');
       return;
     }
 
-    await res.complete('success');
+    let verification;
 
-    // Server verifies the purchase and handles acknowledgement.
-    const { data, error } =
-      await window.FTA_SB.functions.invoke('verify-purchase', {
-        body: {
-          purchaseToken: token,
-          productId: pid
+    try {
+      verification = await window.FTA_SB.functions.invoke(
+        'verify-purchase',
+        {
+          body: {
+            purchaseToken: token,
+            productId: pid
+          }
         }
-      });
+      );
+    } catch (verifyError) {
+      await res.complete('fail');
+      throw verifyError;
+    }
+
+    const { data, error } = verification;
 
     if (error || !data || !data.success) {
+      await res.complete('fail');
       console.error('Purchase verification failed:', error, data);
-      toast('⚠ Verification failed. Do not purchase again yet. Contact support.');
+      toast('Verification failed. Do not purchase again yet. Contact support.');
       return;
     }
 
+    const verifiedTier = data.tier;
+
+    if (!['pro', 'ultimate', 'lifetime'].includes(verifiedTier)) {
+      await res.complete('fail');
+      console.error('Unexpected verified tier:', verifiedTier);
+      toast('Purchase needs support review.');
+      return;
+    }
+
+    await res.complete('success');
     // Apply only a recognised tier returned by server verification.
 const verifiedTier = data.tier;
 
