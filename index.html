@@ -1526,14 +1526,6 @@ async function buyViaPlay(pid){
     }
 
     await res.complete('success');
-    // Apply only a recognised tier returned by server verification.
-const verifiedTier = data.tier;
-
-if (!['pro', 'ultimate', 'lifetime'].includes(verifiedTier)) {
-  console.error('Unexpected verified purchase tier:', verifiedTier);
-  toast('Purchase verified, but the access level needs support review.');
-  return;
-}
 
 if (typeof S !== 'undefined') {
   S.pro = true;
