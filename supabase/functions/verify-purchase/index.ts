@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const PACKAGE = "com.fta.academy";
+const AGE_POLICY_VERSION = "fta-21plus-v1";
 const GOOGLE_SCOPE = "https://www.googleapis.com/auth/androidpublisher";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_API = "https://androidpublisher.googleapis.com/androidpublisher/v3";
@@ -160,11 +161,15 @@ Deno.serve(async (req) => {
     });
     const { data: eligibility, error: eligibilityError } = await admin
       .from("age_eligibility")
-      .select("is_eligible")
+      .select("is_eligible, policy_version")
       .eq("user_id", userId)
       .maybeSingle();
     if (eligibilityError) throw eligibilityError;
-    if (!eligibility || eligibility.is_eligible !== true) {
+    if (
+      !eligibility ||
+      eligibility.is_eligible !== true ||
+      eligibility.policy_version !== AGE_POLICY_VERSION
+    ) {
       return reply({
         success: false,
         error: "Complete the 21+ age assessment before purchasing.",
