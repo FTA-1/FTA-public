@@ -1829,28 +1829,9 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
   async function assessCurrentUser(user){
     pendingAgeUser=user;
     window.FTA_USER=null;
-    var ageCacheKey='fta_age_policy_'+user.id;
     setLocalTier('free');
     ageGate.style.display='flex';
-    var pendingDob=null;
-    try{ pendingDob=sessionStorage.getItem('fta_pending_dob'); }catch(e){}
-    if(pendingDob){
-      gateMessage('Completing your age assessment…','assessment');
-      const result=await sb.functions.invoke('verify-age',{body:{dateOfBirth:pendingDob,consent:true}});
-      if(!result.error && result.data && result.data.eligible===true){
-        try{sessionStorage.removeItem('fta_pending_dob')}catch(e){}
-        localStorage.setItem(ageCacheKey,'fta-21plus-v1');
-        finishAgeGate(user,true);
-        return;
-      }
-      if(result.error && result.error.context && result.error.context.status!==403){
-        gateMessage('Could not contact the age-verification service. Reconnect and retry, or enter your date again.','assessment');
-        return;
-      }
-      try{sessionStorage.removeItem('fta_pending_dob')}catch(e){}
-      gateMessage('Access is limited to people aged 21 or older. Check your date of birth and declaration.','assessment');
-      return;
-    }
+    var ageCacheKey='fta_age_policy_'+user.id;
     const result=await sb.functions.invoke('verify-age',{body:{}});
     if(!result.error && result.data && result.data.eligible===true){
       localStorage.setItem(ageCacheKey,'fta-21plus-v1');
@@ -1881,7 +1862,7 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
       gateMessage('Account deletion failed. Please retry or contact support.','assessment');
       return;
     }
-    try{localStorage.removeItem('fta');if(pendingAgeUser){localStorage.removeItem('fta_age_policy_'+pendingAgeUser.id)}sessionStorage.removeItem('fta_pending_dob')}catch(e){}
+    try{localStorage.removeItem('fta');if(pendingAgeUser){localStorage.removeItem('fta_age_policy_'+pendingAgeUser.id)}}catch(e){}
     alert('Your account and data have been deleted.');
     location.reload();
   };
@@ -1903,7 +1884,7 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
       return;
     }
     localStorage.setItem('fta_age_policy_'+pendingAgeUser.id,'fta-21plus-v1');
-    try{sessionStorage.removeItem('fta_pending_dob')}catch(e){}
+    try{}catch(e){}
     finishAgeGate(pendingAgeUser,true);
   };
   sb.auth.getSession().then(function(r){
@@ -1931,12 +1912,21 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
     var dob=el('ftaAuthDob').value;
     if(!email || pass.length<6){ fail('Enter a valid email and a password of at least 6 characters.'); return; }
     if(!dob || !el('ftaAuthAgeConsent').checked){ fail('Signup requires your date of birth and confirmation that you are at least 21.'); return; }
-    try{ sessionStorage.setItem('fta_pending_dob',dob); }catch(e){}
     msg('Creating account…');
-    sb.auth.signUp({email:email,password:pass,options:{data:{full_name:name}}}).then(function(r){
-      if(r.error){ try{sessionStorage.removeItem('fta_pending_dob')}catch(e){} fail('Signup failed: '+r.error.message); return; }
-      window.FTA_USER=r.data.user;
-      location.reload();
+    sb.auth.signUp({email:email,password:pass,options:{data:{full_name:name}}}).then(async function(r){
+      if(r.error){ fail('Signup failed: '+r.error.message); return; }
+      el('ftaAuthDob').value='';
+      el('ftaAuthAgeConsent').checked=false;
+      if(r.data.session && r.data.user){
+        const ageResult=await sb.functions.invoke('verify-age',{body:{dateOfBirth:dob,consent:true}});
+        if(!ageResult.error && ageResult.data && ageResult.data.eligible===true){
+          localStorage.setItem('fta_age_policy_'+r.data.user.id,'fta-21plus-v1');
+        }
+        window.FTA_USER=r.data.user;
+        location.reload();
+        return;
+      }
+      msg('Account created. Verify your email, then sign in. Your date of birth is not saved; enter it on the age-assessment screen after signing in.');
     });
   };
   el('ftaSignIn').onclick=function(){
