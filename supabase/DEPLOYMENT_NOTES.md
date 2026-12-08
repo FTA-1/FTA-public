@@ -8,7 +8,7 @@ These files are staged for review only. They have **not** been deployed to Supab
 2. Review and apply `migrations/20261208000000_age_eligibility.sql`.
 3. Deploy `functions/verify-age`.
 4. Deploy the updated `functions/verify-purchase`.
-5. Publish the matching frontend only after both Edge Functions and the migration are confirmed live.
+5. Publish the matching frontend, `age-guard.js` and guarded standalone feature pages only after both Edge Functions and the migration are confirmed live.
 6. Test age gating, RLS, purchase verification, restore, account deletion and existing founder entitlements before any production rollout.
 
 Do not enable automatic production deployment from GitHub for this review branch.
@@ -37,6 +37,7 @@ This is a truthful self-declaration gate, **not independent proof of age or iden
 - Confirm unauthorised users cannot select/update profiles or trades.
 - Confirm ineligible users cannot call `verify-purchase` successfully and no `play_purchases` row or tier change is written.
 - Confirm eligible users can sync their own profile and trades.
+- Confirm direct URLs for the BTC dashboard, XAU dashboard and Founder's Season page redirect unverified users to the main app gate.
 - Confirm Pro/Ultimate with missing or expired expiry resolve to Free; Lifetime with null expiry remains Lifetime.
 - Confirm founder entitlement for `wassermangerrit@gmail.com` is not modified by this migration.
 - Confirm another tester's existing expiry remains unchanged.
