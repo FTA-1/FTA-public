@@ -1701,8 +1701,12 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
       if(r.error || !r.data){ return; }
       var t=r.data.subscription_tier||'free';
       var exp=r.data.subscription_expiry;
-      var ok=!exp || (new Date(exp).getTime()>Date.now());
-      var applied=setLocalTier(ok?t:'free');
+      var expiryMs=exp ? new Date(exp).getTime() : NaN;
+      var isLifetime=(t==='lifetime');
+      var isTimedTier=(t==='pro'||t==='ultimate');
+      var ok=isLifetime || (isTimedTier && Number.isFinite(expiryMs) && expiryMs>Date.now());
+      var safeTier=ok?t:'free';
+      var applied=setLocalTier(safeTier);
       if(!applied && (t==='pro'||t==='ultimate'||t==='lifetime')){ toast('Tier sync unavailable — report to dev'); }
     });
   }
