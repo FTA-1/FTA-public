@@ -286,12 +286,16 @@ Deno.serve(async (req) => {
       newTier = "lifetime";
       newExpiry = null;
     }
-    if (
+    const oldExpiryMs = profile.subscription_expiry
+      ? new Date(profile.subscription_expiry).getTime()
+      : NaN;
+    const perpetualFounderUltimate =
+      oldTier === "ultimate" && !profile.subscription_expiry;
+    const activeUltimate =
       oldTier === "ultimate" &&
-      profile.subscription_expiry &&
-      new Date(profile.subscription_expiry).getTime() > Date.now() &&
-      product.tier === "pro"
-    ) {
+      Number.isFinite(oldExpiryMs) &&
+      oldExpiryMs > Date.now();
+    if ((perpetualFounderUltimate || activeUltimate) && product.tier === "pro") {
       newTier = "ultimate";
       newExpiry = profile.subscription_expiry;
     }
