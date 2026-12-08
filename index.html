@@ -1775,6 +1775,8 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
       '<input id="ftaGateDob" type="date" style="width:100%;box-sizing:border-box;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #33415a;background:#0e1622;color:#dbe4f0"/>'+
       '<label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font-size:12px"><input id="ftaGateConsent" type="checkbox" style="margin-top:2px"/> I confirm that I am at least 21 years old and that this date of birth is accurate.</label>'+
       '<button id="ftaAgeGateSubmit" style="width:100%;padding:12px;border:0;border-radius:8px;background:#2ecc8f;color:#06222f;font-weight:700">Confirm age and continue</button>'+
+      '<button id="ftaAgeGateSignOut" style="width:100%;padding:10px;margin-top:8px;border:1px solid #475569;border-radius:8px;background:transparent;color:#cbd5e1">Sign out</button>'+
+      '<button id="ftaAgeGateDelete" style="width:100%;padding:10px;margin-top:8px;border:1px solid #7f1d1d;border-radius:8px;background:#1a0e12;color:#fca5a5">Delete account and data</button>'+
     '</div>'+
   '</div>';
   document.body.appendChild(ageGate);
@@ -1859,6 +1861,23 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
     gateMessage('Please confirm that you are at least 21 to continue.','assessment');
   }
   el('ftaAgeGateLoginBtn').onclick=function(){ ageGate.style.display='none'; showBox(true); };
+  el('ftaAgeGateSignOut').onclick=function(){
+    sb.auth.signOut().then(function(){ window.FTA_USER=null; location.reload(); });
+  };
+  el('ftaAgeGateDelete').onclick=async function(){
+    if(!confirm('Permanently delete your account, profile and synced journal data?')) return;
+    if(prompt('Type DELETE to confirm account deletion:')!=='DELETE') return;
+    var b=el('ftaAgeGateDelete'); b.disabled=true; b.textContent='Deleting…';
+    const result=await sb.functions.invoke('delete-my-account');
+    if(result.error){
+      b.disabled=false; b.textContent='Delete account and data';
+      gateMessage('Account deletion failed. Please retry or contact support.','assessment');
+      return;
+    }
+    try{localStorage.removeItem('fta');localStorage.removeItem('fta_age_policy');sessionStorage.removeItem('fta_pending_dob')}catch(e){}
+    alert('Your account and data have been deleted.');
+    location.reload();
+  };
   el('ftaAgeGateSubmit').onclick=async function(){
     var dob=el('ftaGateDob').value;
     if(!dob || !el('ftaGateConsent').checked){
