@@ -122,8 +122,8 @@ canvas{display:none}
 
 <div id="s-journal" class="screen">
  <div class="lhead"><h1>Trading Journal</h1><div class="sub">Audit-trail journal • edits never delete history</div></div>
+ <button class="btn blue" style="margin:12px 16px;width:calc(100% - 32px)" onclick="openForm()">＋ Add New Trade</button>
  <div id="tlist"></div>
- <button class="btn blue" onclick="openForm()">＋ Log Trade</button>
  <div style="text-align:center"><button class="linkbtn" onclick="exportCSV()">⬆ EXPORT JOURNAL (CSV)</button><button class="linkbtn" onclick="doImport()">⬇ UPLOAD TRADE HISTORY (CSV)</button><button class="linkbtn" onclick="toast('🔜 Auto MT5 sync — in development')">🔄 SYNC MT5 — IN DEVELOPMENT</button></div>
  <input type="file" id="csvin" accept=".csv" style="display:none" onchange="importCSV(this.files[0]);this.value=''">
 </div>
@@ -1130,7 +1130,17 @@ function renderJournal(){
   return;
  }
 
- el.innerHTML=[...S.trades].reverse().map(t=>{
+ // Sort a display-only copy by trade opening date/time, newest first.
+ // Invalid/missing dates are placed last; original storage order breaks ties.
+ const ordered=[...S.trades].map((t,index)=>{
+  const d=latest(t)||{};
+  const raw=d.ot||d.ct||'';
+  const stamp=raw?Date.parse(raw):NaN;
+  return {trade:t,index:index,stamp:Number.isFinite(stamp)?stamp:-Infinity};
+ }).sort((a,b)=>(b.stamp-a.stamp)||(a.index-b.index));
+
+ el.innerHTML=ordered.map(item=>{
+  const t=item.trade;
   const d=latest(t),n=net(t);
   const dir=d.dir==='BUY'?'BUY':'SELL';
   const dirClass=dir==='BUY'?'buy':'sell';
@@ -1698,11 +1708,15 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
   }
   function syncTier(uid){
    return sb.from('profiles').select('subscription_tier,subscription_expiry').eq('id',uid).maybeSingle().then(function(r){
-      if(r.error || !r.data){ return; }
+      if(r.error || !r.data){ setLocalTier('free'); return; }
       var t=r.data.subscription_tier||'free';
       var exp=r.data.subscription_expiry;
-      var ok=!exp || (new Date(exp).getTime()>Date.now());
-      var applied=setLocalTier(ok?t:'free');
+      var expiryMs=exp ? new Date(exp).getTime() : NaN;
+      var isLifetime=(t==='lifetime' && !exp) || (t==='ultimate' && !exp);
+      var isTimedTier=(t==='pro'||t==='ultimate');
+      var ok=isLifetime || (isTimedTier && Number.isFinite(expiryMs) && expiryMs>Date.now());
+      var safeTier=ok?t:'free';
+      var applied=setLocalTier(safeTier);
       if(!applied && (t==='pro'||t==='ultimate'||t==='lifetime')){ toast('Tier sync unavailable — report to dev'); }
     });
   }
@@ -1746,7 +1760,7 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
   }
   var box=document.createElement('div');
   box.id='ftaAuthBox';
-  box.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9998;display:none';
+  box.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9998;display:none;max-height:70vh;overflow-y:auto';
   box.innerHTML='<div style="background:#141e2d;border:1px solid #33415a;border-radius:10px;padding:14px;font:14px Roboto,sans-serif;color:#dbe4f0">'+
    '<div id="ftaAuthMsg" style="margin-bottom:8px">Cloud save (beta): sign in so your journal survives any device.</div>'+
    '<input id="ftaAuthName" placeholder="Full name (signup only)" style="width:100%;margin-bottom:6px;padding:10px;border-radius:8px;border:1px solid #33415a;background:#0e1622;color:#dbe4f0"/>'+
@@ -1770,21 +1784,14 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
   document.body.insertBefore(pill, document.body.firstChild);
   function showBox(v){ box.style.display=v?'block':'none'; }
   function msg(t){ el('ftaAuthMsg').textContent=t; }
-  function dismiss(){ showBox(false); banner.style.display='none'; setPad(false); }
+  function dismiss(){ showBox(false); banner.style.display=window.FTA_USER?'none':'block'; setPad(false); }
   function showPill(email){ el('ftaAuthWho').textContent='☁️ '+email; pill.style.display='block'; banner.style.display='none'; setPad(true); }
   function hidePill(){ pill.style.display='none'; }
   sb.auth.getSession().then(function(r){
     if(r.data && r.data.session){
-      window.FTA_USER=r.data.session.user;
-      showPill(r.data.session.user.email);
-      syncTier(r.data.session.user.id);
-      cloudBoot(r.data.session.user.id);
-      restorePurchases();
-    } else {
-      setLocalTier('free');
-      banner.style.display='block';
-      setPad(true);
-    }
+      var user=r.data.session.user; window.FTA_USER=user;
+      showPill(user.email||'Account'); syncTier(user.id); cloudBoot(user.id); restorePurchases();
+    } else { window.FTA_USER=null; setLocalTier('free'); banner.style.display='block'; }
   });
   el('ftaAuthOpen').onclick=function(){ showBox(true); msg('Cloud save (beta): sign in so your journal survives any device.'); };
   el('ftaAuthClose').onclick=dismiss;
@@ -1795,16 +1802,14 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
     });
   };
   el('ftaSignUp').onclick=function(){
-    var email=el('ftaAuthEmail').value.trim();
-    var pass=el('ftaAuthPass').value;
-    var name=el('ftaAuthName').value.trim();
+    var email=el('ftaAuthEmail').value.trim(), pass=el('ftaAuthPass').value, name=el('ftaAuthName').value.trim();
     if(!email || pass.length<6){ fail('Enter a valid email and a password of at least 6 characters.'); return; }
     msg('Creating account…');
     sb.auth.signUp({email:email,password:pass,options:{data:{full_name:name}}}).then(function(r){
       if(r.error){ fail('Signup failed: '+r.error.message); return; }
-      window.FTA_USER=r.data.user;
-      location.reload();
-    });
+      if(r.data.session && r.data.user){ window.FTA_USER=r.data.user; location.reload(); return; }
+      msg('Account created. Verify your email, then sign in.');
+    }).catch(function(){ fail('Signup failed. Check your connection and try again.'); });
   };
   el('ftaSignIn').onclick=function(){
     var email=el('ftaAuthEmail').value.trim();
