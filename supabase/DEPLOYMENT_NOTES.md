@@ -6,10 +6,11 @@ The `verify-purchase` Edge Function is already deployed in Supabase, as confirme
 
 1. Confirm the Supabase project ref is `vgsacqpxoejjolftqgod`.
 2. Compare the review-branch `functions/verify-purchase` with the currently deployed function. The founder UID restriction in this branch is a pending change and requires explicit deployment approval.
-3. Confirm the `protect_tier()` UPDATE trigger and purchase-table RLS remain enabled. The authenticated UPDATE simulation rejected a tier change; this does not prove the actual app/API boundary or profile INSERT path is secure.
-4. Investigate and close the profile INSERT escalation question. The current `protect_tier()` trigger is an UPDATE trigger; authenticated INSERT column privileges were observed. Do not mark entitlement security complete until the real profile-creation path and applicable database controls are verified.
-5. Publish the matching frontend only after the backend verifier and entitlement rules have been confirmed.
-6. Test sign-up, sign-in, sign-out, cloud sync, purchase, restore, expiry, cancellation, refund and account deletion before any production rollout.
+3. The existing `protect_tier()` UPDATE trigger rejected the authenticated UPDATE simulation. The separate authenticated INSERT simulation **accepted an Ultimate profile**, exposing a real gap in the current INSERT controls.
+4. This branch now includes `migrations/20261209000000_protect_profile_entitlement_insert.sql`. It adds a BEFORE INSERT trigger that rejects non-free tier or non-null expiry values for ordinary authenticated callers while allowing trusted server-side roles. This migration is review-only and **has not been applied to Supabase**. Review its interaction with the project's actual auth-user profile creation trigger before deployment.
+5. After explicit approval, apply the migration to the intended Supabase project, then rerun the authenticated INSERT test using a disposable/free test account. Expected result: the attempt to insert `ultimate` is rejected. Also verify normal signup creates a Free profile and verified purchases still update entitlements through the service role.
+6. Publish the matching frontend only after the backend verifier and entitlement rules have been confirmed.
+7. Test sign-up, sign-in, sign-out, cloud sync, purchase, restore, expiry, cancellation, refund and account deletion before any production rollout.
 
 Do not enable automatic production deployment from GitHub for this review branch.
 
