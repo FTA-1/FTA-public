@@ -1669,14 +1669,7 @@ var _show2=show;show=function(n){_show2(n);drawEquity()};
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function(){
-  if(!window.supabase){
-    var offlineGate=document.createElement('div');
-    offlineGate.id='ftaOfflineAgeGate';
-    offlineGate.style.cssText='position:fixed;inset:0;z-index:10002;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,18,.98);font:14px Roboto,sans-serif;color:#dbe4f0';
-    offlineGate.innerHTML='<div style="max-width:440px;background:#141e2d;border:1px solid #33415a;border-radius:14px;padding:20px"><h2 style="color:#2ecc8f">21+ access required</h2><p>Connect to the internet to authenticate and complete the age assessment. Offline access is available after your account has been assessed.</p></div>';
-    document.body.appendChild(offlineGate);
-    return;
-  }
+  if(!window.supabase){ return; }
   var sb = supabase.createClient('https://vgsacqpxoejjolftqgod.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZnc2FjcXB4b2Vqam9sZnRxZ29kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExNDE1NjIsImV4cCI6MjEwNjcxNzU2Mn0.vWUj524y8rWIV0VN3pNlYMztaGlt4s1Nqy4ZJ0-n-7s');
   window.FTA_SB = sb;
   function el(id){ return document.getElementById(id); }
@@ -1705,11 +1698,11 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
   }
   function syncTier(uid){
    return sb.from('profiles').select('subscription_tier,subscription_expiry').eq('id',uid).maybeSingle().then(function(r){
-      if(r.error || !r.data){ return; }
+      if(r.error || !r.data){ setLocalTier('free'); return; }
       var t=r.data.subscription_tier||'free';
       var exp=r.data.subscription_expiry;
       var expiryMs=exp ? new Date(exp).getTime() : NaN;
-      var isLifetime=(t==='lifetime');
+      var isLifetime=(t==='lifetime' && !exp) || (t==='ultimate' && !exp);
       var isTimedTier=(t==='pro'||t==='ultimate');
       var ok=isLifetime || (isTimedTier && Number.isFinite(expiryMs) && expiryMs>Date.now());
       var safeTier=ok?t:'free';
@@ -1763,31 +1756,10 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
    '<input id="ftaAuthName" placeholder="Full name (signup only)" style="width:100%;margin-bottom:6px;padding:10px;border-radius:8px;border:1px solid #33415a;background:#0e1622;color:#dbe4f0"/>'+
    '<input id="ftaAuthEmail" type="email" placeholder="Email" style="width:100%;margin-bottom:6px;padding:10px;border-radius:8px;border:1px solid #33415a;background:#0e1622;color:#dbe4f0"/>'+
    '<input id="ftaAuthPass" type="password" placeholder="Password (min 6 chars)" style="width:100%;margin-bottom:8px;padding:10px;border-radius:8px;border:1px solid #33415a;background:#0e1622;color:#dbe4f0"/>'+
-   '<input id="ftaAuthDob" type="date" aria-label="Date of birth" style="width:100%;margin-bottom:8px;padding:10px;border-radius:8px;border:1px solid #33415a;background:#0e1622;color:#dbe4f0"/>'+
-   '<label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;color:#dbe4f0;font-size:12px"><input id="ftaAuthAgeConsent" type="checkbox" style="margin-top:2px"/> I confirm that I am at least 21 years old and that my date of birth is accurate.</label>'+
    '<div style="display:flex;gap:8px"><button id="ftaSignIn" style="flex:1;padding:10px;border:none;border-radius:8px;background:#4a8df8;color:#fff">Sign in</button>'+
    '<button id="ftaSignUp" style="flex:1;padding:10px;border:none;border-radius:8px;background:#2ecc8f;color:#06222f">Create account</button></div>'+
    '<div style="margin-top:8px"><button id="ftaAuthClose" style="width:100%;padding:8px;border:1px solid #33415a;border-radius:8px;background:transparent;color:#8fa3bf">Not now</button></div></div>';
   document.body.appendChild(box);
-  var ageGate=document.createElement('div');
-  ageGate.id='ftaAgeGate';
-  ageGate.style.cssText='position:fixed;inset:0;z-index:10001;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,18,.97);font:14px Roboto,sans-serif;color:#dbe4f0';
-  ageGate.innerHTML='<div style="width:100%;max-width:440px;background:#141e2d;border:1px solid #33415a;border-radius:14px;padding:20px;box-sizing:border-box">'+
-    '<h2 style="margin:0 0 10px;color:#2ecc8f">21+ access required</h2>'+
-    '<p style="line-height:1.5;color:#cbd5e1">Forex Trading Academy is restricted to people aged 21 or older. Your date of birth is checked by the server; the date itself is not stored.</p>'+
-    '<div id="ftaAgeGateStatus" role="status" style="margin:10px 0;color:#fbbf24"></div>'+
-    '<div id="ftaAgeGateLogin" style="display:none"><button id="ftaAgeGateLoginBtn" style="width:100%;padding:12px;border:0;border-radius:8px;background:#4a8df8;color:#fff">Sign in or create an account</button></div>'+
-    '<div id="ftaAgeGateForm" style="display:none">'+
-      '<label for="ftaGateDob" style="display:block;margin:8px 0">Date of birth</label>'+
-      '<input id="ftaGateDob" type="date" style="width:100%;box-sizing:border-box;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #33415a;background:#0e1622;color:#dbe4f0"/>'+
-      '<label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font-size:12px"><input id="ftaGateConsent" type="checkbox" style="margin-top:2px"/> I confirm that I am at least 21 years old and that this date of birth is accurate.</label>'+
-      '<button id="ftaAgeGateSubmit" style="width:100%;padding:12px;border:0;border-radius:8px;background:#2ecc8f;color:#06222f;font-weight:700">Confirm age and continue</button>'+
-      '<button id="ftaAgeGateSignOut" style="width:100%;padding:10px;margin-top:8px;border:1px solid #475569;border-radius:8px;background:transparent;color:#cbd5e1">Sign out</button>'+
-      '<button id="ftaAgeGateDelete" style="width:100%;padding:10px;margin-top:8px;border:1px solid #7f1d1d;border-radius:8px;background:#1a0e12;color:#fca5a5">Delete account and data</button>'+
-    '</div>'+
-  '</div>';
-  document.body.appendChild(ageGate);
-  ageGate.style.display='flex';
   var banner=document.createElement('div');
   banner.id='ftaAuthBanner';
   banner.style.cssText='display:none;margin:2px 10px 8px 10px';
@@ -1802,100 +1774,14 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
   document.body.insertBefore(pill, document.body.firstChild);
   function showBox(v){ box.style.display=v?'block':'none'; }
   function msg(t){ el('ftaAuthMsg').textContent=t; }
-  function dismiss(){ showBox(false); banner.style.display='none'; setPad(false); if(!window.FTA_USER){ ageGate.style.display='flex'; } }
+  function dismiss(){ showBox(false); banner.style.display=window.FTA_USER?'none':'block'; setPad(false); }
   function showPill(email){ el('ftaAuthWho').textContent='☁️ '+email; pill.style.display='block'; banner.style.display='none'; setPad(true); }
   function hidePill(){ pill.style.display='none'; }
-  var pendingAgeUser=null;
-  function gateMessage(text,mode){
-    el('ftaAgeGateStatus').textContent=text||'';
-    el('ftaAgeGateLogin').style.display=mode==='login'?'block':'none';
-    el('ftaAgeGateForm').style.display=mode==='assessment'?'block':'none';
-    ageGate.style.display='flex';
-    banner.style.display='none';
-    setPad(false);
-  }
-  function finishAgeGate(user,allowCloud){
-    ageGate.style.display='none';
-    window.FTA_USER=user;
-    showPill(user.email||'Account');
-    if(allowCloud){
-      syncTier(user.id);
-      cloudBoot(user.id);
-      restorePurchases();
-    } else {
-      toast('Age status was previously verified. Cloud services need an internet connection.');
-    }
-  }
-  async function assessCurrentUser(user){
-    pendingAgeUser=user;
-    window.FTA_USER=null;
-    setLocalTier('free');
-    ageGate.style.display='flex';
-    var ageCacheKey='fta_age_policy_'+user.id;
-    const result=await sb.functions.invoke('verify-age',{body:{}});
-    if(!result.error && result.data && result.data.eligible===true){
-      localStorage.setItem(ageCacheKey,'fta-21plus-v1');
-      finishAgeGate(user,true);
-      return;
-    }
-    if(result.error){
-      if(localStorage.getItem(ageCacheKey)==='fta-21plus-v1'){
-        finishAgeGate(user,false);
-        return;
-      }
-      gateMessage('An internet connection is required for your first age assessment. Please try again.','assessment');
-      return;
-    }
-    gateMessage('Please confirm that you are at least 21 to continue.','assessment');
-  }
-  el('ftaAgeGateLoginBtn').onclick=function(){ ageGate.style.display='none'; showBox(true); };
-  el('ftaAgeGateSignOut').onclick=function(){
-    sb.auth.signOut().then(function(){ window.FTA_USER=null; location.reload(); });
-  };
-  el('ftaAgeGateDelete').onclick=async function(){
-    if(!confirm('Permanently delete your account, profile and synced journal data?')) return;
-    if(prompt('Type DELETE to confirm account deletion:')!=='DELETE') return;
-    var b=el('ftaAgeGateDelete'); b.disabled=true; b.textContent='Deleting…';
-    const result=await sb.functions.invoke('delete-my-account');
-    if(result.error){
-      b.disabled=false; b.textContent='Delete account and data';
-      gateMessage('Account deletion failed. Please retry or contact support.','assessment');
-      return;
-    }
-    try{localStorage.removeItem('fta');if(pendingAgeUser){localStorage.removeItem('fta_age_policy_'+pendingAgeUser.id)}}catch(e){}
-    alert('Your account and data have been deleted.');
-    location.reload();
-  };
-  el('ftaAgeGateSubmit').onclick=async function(){
-    var dob=el('ftaGateDob').value;
-    if(!dob || !el('ftaGateConsent').checked){
-      gateMessage('Enter your date of birth and tick the age declaration.','assessment');
-      return;
-    }
-    var b=el('ftaAgeGateSubmit'); b.disabled=true; b.textContent='Checking…';
-    const result=await sb.functions.invoke('verify-age',{body:{dateOfBirth:dob,consent:true}});
-    b.disabled=false; b.textContent='Confirm age and continue';
-    if(result.error){
-      gateMessage('Could not contact the age-verification service. Check your connection and try again.','assessment');
-      return;
-    }
-    if(!result.data || result.data.eligible!==true){
-      gateMessage('Forex Trading Academy is restricted to users aged 21 or older. Check the date entered.','assessment');
-      return;
-    }
-    localStorage.setItem('fta_age_policy_'+pendingAgeUser.id,'fta-21plus-v1');
-    try{}catch(e){}
-    finishAgeGate(pendingAgeUser,true);
-  };
   sb.auth.getSession().then(function(r){
     if(r.data && r.data.session){
-      assessCurrentUser(r.data.session.user);
-    } else {
-      window.FTA_USER=null;
-      setLocalTier('free');
-      gateMessage('Sign in or create an account to complete the required age assessment.','login');
-      setPad(true);
-    }
+      var user=r.data.session.user; window.FTA_USER=user;
+      showPill(user.email||'Account'); syncTier(user.id); cloudBoot(user.id); restorePurchases();
+    } else { window.FTA_USER=null; setLocalTier('free'); banner.style.display='block'; }
   });
   el('ftaAuthOpen').onclick=function(){ showBox(true); msg('Cloud save (beta): sign in so your journal survives any device.'); };
   el('ftaAuthClose').onclick=dismiss;
@@ -1906,28 +1792,14 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
     });
   };
   el('ftaSignUp').onclick=function(){
-    var email=el('ftaAuthEmail').value.trim();
-    var pass=el('ftaAuthPass').value;
-    var name=el('ftaAuthName').value.trim();
-    var dob=el('ftaAuthDob').value;
+    var email=el('ftaAuthEmail').value.trim(), pass=el('ftaAuthPass').value, name=el('ftaAuthName').value.trim();
     if(!email || pass.length<6){ fail('Enter a valid email and a password of at least 6 characters.'); return; }
-    if(!dob || !el('ftaAuthAgeConsent').checked){ fail('Signup requires your date of birth and confirmation that you are at least 21.'); return; }
     msg('Creating account…');
-    sb.auth.signUp({email:email,password:pass,options:{data:{full_name:name}}}).then(async function(r){
+    sb.auth.signUp({email:email,password:pass,options:{data:{full_name:name}}}).then(function(r){
       if(r.error){ fail('Signup failed: '+r.error.message); return; }
-      el('ftaAuthDob').value='';
-      el('ftaAuthAgeConsent').checked=false;
-      if(r.data.session && r.data.user){
-        const ageResult=await sb.functions.invoke('verify-age',{body:{dateOfBirth:dob,consent:true}});
-        if(!ageResult.error && ageResult.data && ageResult.data.eligible===true){
-          localStorage.setItem('fta_age_policy_'+r.data.user.id,'fta-21plus-v1');
-        }
-        window.FTA_USER=r.data.user;
-        location.reload();
-        return;
-      }
-      msg('Account created. Verify your email, then sign in. Your date of birth is not saved; enter it on the age-assessment screen after signing in.');
-    });
+      if(r.data.session && r.data.user){ window.FTA_USER=r.data.user; location.reload(); return; }
+      msg('Account created. Verify your email, then sign in.');
+    }).catch(function(){ fail('Signup failed. Check your connection and try again.'); });
   };
   el('ftaSignIn').onclick=function(){
     var email=el('ftaAuthEmail').value.trim();

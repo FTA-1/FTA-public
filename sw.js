@@ -1,5 +1,5 @@
 /* FTA sw v3 — network-first pages, cache same-origin static assets ONLY, never cache data/API */
-const CACHE='fta-v3';
+const CACHE='fta-v4';
 const STATIC_EXT=/\.(js|css|png|jpg|jpeg|svg|ico|woff2?|webmanifest)$/;
 self.addEventListener('install',function(e){ self.skipWaiting(); });
 self.addEventListener('activate',function(e){

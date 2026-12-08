@@ -76,38 +76,31 @@ input:focus{outline:none;border-color:var(--blue)}
 </style>
 </head>
 <body>
-<div id="ftaAgeGuard" style="position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,18,.98);font:14px Roboto,'Segoe UI',sans-serif;color:#dbe4f0;text-align:center">
-  <div style="max-width:440px;background:#141e2d;border:1px solid #33415a;border-radius:14px;padding:22px">
-    <h2 style="color:#2ecc8f;margin-top:0">21+ access required</h2>
-    <p data-age-message>Checking your account and age eligibility…</p>
-    <a href="./index.html" target="_top" style="display:inline-block;margin-top:10px;padding:10px 14px;border-radius:8px;background:#4a8df8;color:#fff;text-decoration:none">Open Forex Trading Academy</a>
-  </div>
-</div>
-
-<!-- FTA GATE v1 — premium page entitlement check -->
+<!-- FTA PREMIUM GATE v2 — fail closed; supports perpetual founder Ultimate -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function(){
   document.documentElement.style.visibility='hidden';
-  function allow(){document.documentElement.style.visibility='';}
   function deny(){location.replace('https://fta-1.github.io/FTA-public/lock.html');}
+  function allow(){document.documentElement.style.visibility='';}
   try{
+    if(!window.supabase){deny();return;}
     var sb=supabase.createClient('https://vgsacqpxoejjolftqgod.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZnc2FjcXB4b2Vqam9sZnRxZ29kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExNDE1NjIsImV4cCI6MjEwNjcxNzU2Mn0.vWUj524y8rWIV0VN3pNlYMztaGlt4s1Nqy4ZJ0-n-7s');
     sb.auth.getSession().then(function(r){
       var u=r.data&&r.data.session&&r.data.session.user;
-      if(!u){deny();return;}
-      sb.from('profiles').select('subscription_tier,subscription_expiry').eq('id',u.id).maybeSingle().then(function(p){
-        if(p.error){allow();return;}
-        var t=(p.data&&p.data.subscription_tier)||'free';
-        var exp=p.data&&p.data.subscription_expiry;
-        var ok=(t==='ultimate')&&(!exp||new Date(exp).getTime()>Date.now());
+      if(r.error||!u){deny();return;}
+      return sb.from('profiles').select('subscription_tier,subscription_expiry').eq('id',u.id).maybeSingle().then(function(p){
+        if(p.error||!p.data){deny();return;}
+        var t=p.data.subscription_tier||'free', exp=p.data.subscription_expiry;
+        var ms=exp?Date.parse(exp):NaN;
+        var ok=(t==='ultimate'&&(!exp||(Number.isFinite(ms)&&ms>Date.now())))||(t==='lifetime'&&!exp);
         if(ok){allow();}else{deny();}
       });
     }).catch(deny);
   }catch(e){deny();}
 })();
 </script>
-<!-- /FTA GATE v1 -->
+<!-- /FTA PREMIUM GATE v2 -->
 <div class="header">
   <h1>XAUUSD LIVE SIGNAL DASHBOARD</h1>
   <p>SMC Liquidity Sweep + EMA Trend Rider | M5 candle-close signals</p>
@@ -887,6 +880,5 @@ startCountdown();
 // Auto-connect immediately using the free Binance feed — no key needed to see live signals.
 fetchAll(true).then(function () { scheduleAutoRefresh(); });
 </script>
-<script src="./age-guard.js"></script>
 </body>
 </html>

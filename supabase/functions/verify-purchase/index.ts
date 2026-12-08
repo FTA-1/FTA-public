@@ -1,7 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const PACKAGE = "com.fta.academy";
-const AGE_POLICY_VERSION = "fta-21plus-v1";
 const GOOGLE_SCOPE = "https://www.googleapis.com/auth/androidpublisher";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_API = "https://androidpublisher.googleapis.com/androidpublisher/v3";
@@ -154,28 +153,11 @@ Deno.serve(async (req) => {
     const product = PRODUCTS[productId];
     const userId = auth.user.id;
 
-    // Create the privileged client only on the server and enforce age eligibility
-    // before Google verification, purchase-table writes, or entitlement changes.
+    // The app's 18+ audience policy is configured in Google Play Console.
+    // Purchase entitlement is granted only after the Google Play API confirms the token.
     const admin = createClient(supabaseUrl, keys.secret, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: eligibility, error: eligibilityError } = await admin
-      .from("age_eligibility")
-      .select("is_eligible, policy_version")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (eligibilityError) throw eligibilityError;
-    if (
-      !eligibility ||
-      eligibility.is_eligible !== true ||
-      eligibility.policy_version !== AGE_POLICY_VERSION
-    ) {
-      return reply({
-        success: false,
-        error: "Complete the 21+ age assessment before purchasing.",
-        code: "AGE_NOT_ELIGIBLE",
-      }, 403);
-    }
 
     const serviceAccount = JSON.parse(googleJson);
     if (!serviceAccount.client_email || !serviceAccount.private_key) {
