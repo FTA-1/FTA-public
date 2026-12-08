@@ -289,8 +289,12 @@ Deno.serve(async (req) => {
     const oldExpiryMs = profile.subscription_expiry
       ? new Date(profile.subscription_expiry).getTime()
       : NaN;
+    // Only the explicitly approved founder account may retain perpetual Ultimate.
+    // Every other account must have a currently verified, unexpired entitlement.
     const perpetualFounderUltimate =
-      oldTier === "ultimate" && !profile.subscription_expiry;
+      userId === "48e1a0ba-3f0c-4a2c-98ce-60b14614f6c4" &&
+      oldTier === "ultimate" &&
+      !profile.subscription_expiry;
     const activeUltimate =
       oldTier === "ultimate" &&
       Number.isFinite(oldExpiryMs) &&
