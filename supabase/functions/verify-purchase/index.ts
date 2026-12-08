@@ -282,7 +282,19 @@ Deno.serve(async (req) => {
     let newTier = product.tier;
     let newExpiry = expiry;
 
-    if (oldTier === "lifetime") {
+    // Preserve an existing Lifetime profile only when this account has a
+    // matching server-recorded, Google-verified lifetime purchase.
+    const { data: verifiedLifetime, error: lifetimeError } = await admin
+      .from("play_purchases")
+      .select("user_id")
+      .eq("user_id", userId)
+      .eq("product_id", "lifetime_pro")
+      .eq("purchase_state", "PURCHASED")
+      .limit(1)
+      .maybeSingle();
+    if (lifetimeError) throw lifetimeError;
+
+    if (oldTier === "lifetime" && verifiedLifetime) {
       newTier = "lifetime";
       newExpiry = null;
     }
