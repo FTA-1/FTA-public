@@ -28,6 +28,7 @@ as $$
     from public.age_eligibility as ae
     where ae.user_id = (select auth.uid())
       and ae.is_eligible is true
+      and ae.policy_version = 'fta-21plus-v1'
   );
 $$;
 
