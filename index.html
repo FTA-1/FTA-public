@@ -1830,8 +1830,7 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
     pendingAgeUser=user;
     window.FTA_USER=null;
     var ageCacheKey='fta_age_policy_'+user.id;
-    var hasCachedAge=localStorage.getItem(ageCacheKey)==='fta-21plus-v1';
-    if(!hasCachedAge){ setLocalTier('free'); }
+    setLocalTier('free');
     ageGate.style.display='flex';
     var pendingDob=null;
     try{ pendingDob=sessionStorage.getItem('fta_pending_dob'); }catch(e){}
