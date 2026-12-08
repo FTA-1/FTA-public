@@ -88,9 +88,11 @@ Deno.serve(async (req) => {
         .eq("user_id", userId)
         .maybeSingle();
       if (error) throw error;
+      const currentPolicyEligible =
+        data?.is_eligible === true && data?.policy_version === POLICY_VERSION;
       return reply({
-        eligible: data?.is_eligible === true,
-        requiresAssessment: data?.is_eligible !== true,
+        eligible: currentPolicyEligible,
+        requiresAssessment: !currentPolicyEligible,
         policyVersion: data?.policy_version ?? null,
       });
     }
