@@ -1669,7 +1669,18 @@ var _show2=show;show=function(n){_show2(n);drawEquity()};
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function(){
-  if(!window.supabase){ return; }
+  if(!window.supabase){
+    var ageCached=false;
+    try{ ageCached=localStorage.getItem('fta_age_policy')==='fta-21plus-v1'; }catch(e){}
+    if(!ageCached){
+      var offlineGate=document.createElement('div');
+      offlineGate.id='ftaOfflineAgeGate';
+      offlineGate.style.cssText='position:fixed;inset:0;z-index:10002;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,18,.98);font:14px Roboto,sans-serif;color:#dbe4f0';
+      offlineGate.innerHTML='<div style="max-width:440px;background:#141e2d;border:1px solid #33415a;border-radius:14px;padding:20px"><h2 style="color:#2ecc8f">21+ access required</h2><p>Connect to the internet to sign in and complete the required age assessment. Previously assessed users can continue in offline mode.</p></div>';
+      document.body.appendChild(offlineGate);
+    }
+    return;
+  }
   var sb = supabase.createClient('https://vgsacqpxoejjolftqgod.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZnc2FjcXB4b2Vqam9sZnRxZ29kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExNDE1NjIsImV4cCI6MjEwNjcxNzU2Mn0.vWUj524y8rWIV0VN3pNlYMztaGlt4s1Nqy4ZJ0-n-7s');
   window.FTA_SB = sb;
   function el(id){ return document.getElementById(id); }
