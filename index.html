@@ -1750,7 +1750,7 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
   }
   var box=document.createElement('div');
   box.id='ftaAuthBox';
-  box.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9998;display:none';
+  box.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9998;display:none;max-height:70vh;overflow-y:auto';
   box.innerHTML='<div style="background:#141e2d;border:1px solid #33415a;border-radius:10px;padding:14px;font:14px Roboto,sans-serif;color:#dbe4f0">'+
    '<div id="ftaAuthMsg" style="margin-bottom:8px">Cloud save (beta): sign in so your journal survives any device.</div>'+
    '<input id="ftaAuthName" placeholder="Full name (signup only)" style="width:100%;margin-bottom:6px;padding:10px;border-radius:8px;border:1px solid #33415a;background:#0e1622;color:#dbe4f0"/>'+
@@ -1778,6 +1778,8 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
     '</div>'+
   '</div>';
   document.body.appendChild(ageGate);
+  ageGate.style.display='flex';
+  if(localStorage.getItem('fta_age_policy')!=='fta-21plus-v1'){ setLocalTier('free'); }
   var banner=document.createElement('div');
   banner.id='ftaAuthBanner';
   banner.style.cssText='display:none;margin:2px 10px 8px 10px';
@@ -1792,7 +1794,7 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
   document.body.insertBefore(pill, document.body.firstChild);
   function showBox(v){ box.style.display=v?'block':'none'; }
   function msg(t){ el('ftaAuthMsg').textContent=t; }
-  function dismiss(){ showBox(false); banner.style.display='none'; setPad(false); }
+  function dismiss(){ showBox(false); banner.style.display='none'; setPad(false); if(!window.FTA_USER){ ageGate.style.display='flex'; } }
   function showPill(email){ el('ftaAuthWho').textContent='☁️ '+email; pill.style.display='block'; banner.style.display='none'; setPad(true); }
   function hidePill(){ pill.style.display='none'; }
   var pendingAgeUser=null;
@@ -1856,7 +1858,7 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
     }
     gateMessage('Please confirm that you are at least 21 to continue.','assessment');
   }
-  el('ftaAgeGateLoginBtn').onclick=function(){ showBox(true); };
+  el('ftaAgeGateLoginBtn').onclick=function(){ ageGate.style.display='none'; showBox(true); };
   el('ftaAgeGateSubmit').onclick=async function(){
     var dob=el('ftaGateDob').value;
     if(!dob || !el('ftaGateConsent').checked){
@@ -1866,11 +1868,16 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
     var b=el('ftaAgeGateSubmit'); b.disabled=true; b.textContent='Checking…';
     const result=await sb.functions.invoke('verify-age',{body:{dateOfBirth:dob,consent:true}});
     b.disabled=false; b.textContent='Confirm age and continue';
-    if(result.error || !result.data || result.data.eligible!==true){
-      gateMessage('Forex Trading Academy is restricted to users aged 21 or older. If this is an error, check the date entered.','assessment');
+    if(result.error){
+      gateMessage('Could not contact the age-verification service. Check your connection and try again.','assessment');
+      return;
+    }
+    if(!result.data || result.data.eligible!==true){
+      gateMessage('Forex Trading Academy is restricted to users aged 21 or older. Check the date entered.','assessment');
       return;
     }
     localStorage.setItem('fta_age_policy','fta-21plus-v1');
+    try{sessionStorage.removeItem('fta_pending_dob')}catch(e){}
     finishAgeGate(pendingAgeUser,true);
   };
   sb.auth.getSession().then(function(r){
