@@ -122,8 +122,8 @@ canvas{display:none}
 
 <div id="s-journal" class="screen">
  <div class="lhead"><h1>Trading Journal</h1><div class="sub">Audit-trail journal • edits never delete history</div></div>
+ <button class="btn blue" style="margin:12px 16px;width:calc(100% - 32px)" onclick="openForm()">＋ Add New Trade</button>
  <div id="tlist"></div>
- <button class="btn blue" onclick="openForm()">＋ Log Trade</button>
  <div style="text-align:center"><button class="linkbtn" onclick="exportCSV()">⬆ EXPORT JOURNAL (CSV)</button><button class="linkbtn" onclick="doImport()">⬇ UPLOAD TRADE HISTORY (CSV)</button><button class="linkbtn" onclick="toast('🔜 Auto MT5 sync — in development')">🔄 SYNC MT5 — IN DEVELOPMENT</button></div>
  <input type="file" id="csvin" accept=".csv" style="display:none" onchange="importCSV(this.files[0]);this.value=''">
 </div>
@@ -1130,7 +1130,17 @@ function renderJournal(){
   return;
  }
 
- el.innerHTML=[...S.trades].reverse().map(t=>{
+ // Sort a display-only copy by trade opening date/time, newest first.
+ // Invalid/missing dates are placed last; original storage order breaks ties.
+ const ordered=[...S.trades].map((t,index)=>{
+  const d=latest(t)||{};
+  const raw=d.ot||d.ct||'';
+  const stamp=raw?Date.parse(raw):NaN;
+  return {trade:t,index:index,stamp:Number.isFinite(stamp)?stamp:-Infinity};
+ }).sort((a,b)=>(b.stamp-a.stamp)||(a.index-b.index));
+
+ el.innerHTML=ordered.map(item=>{
+  const t=item.trade;
   const d=latest(t),n=net(t);
   const dir=d.dir==='BUY'?'BUY':'SELL';
   const dirClass=dir==='BUY'?'buy':'sell';
