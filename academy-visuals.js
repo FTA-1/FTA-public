@@ -68,12 +68,104 @@ function lessonInfo(id){
  return {title,category,heading:heading||title,paragraph,type};
 }
 const css='.fta-academy-visual{margin:18px 0 22px;padding:15px;border:1px solid var(--line,#33415a);border-radius:14px;background:var(--card,#1f2b3e);color:var(--txt,#f2f5f9)}.fta-academy-visual .av-kicker{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#43c59e;font-weight:800}.fta-academy-visual h3{font-size:17px;margin:7px 0 4px}.fta-academy-visual .av-sub{font-size:12px;color:var(--mut,#aab9c5);margin:0 0 8px}.fta-academy-visual .av-art{background:#101c2b;border-radius:10px;padding:8px;margin:10px 0}.fta-academy-visual svg{display:block;width:100%;height:auto}.fta-academy-visual .av-caption{font-size:13px;line-height:1.55;color:#dbe4f0;margin:8px 0 0}.fta-academy-visual .av-note{font-size:10px;color:var(--mut,#aab9c5);margin:8px 0 0}';
+
+const candleLessonCss='.fta-candle-lesson-visual{margin:14px 0 20px;padding:13px;border:1px solid var(--line,#33415a);border-radius:13px;background:#172638;color:#f2f5f9}.fta-candle-lesson-visual h4{font-size:14px;margin:0 0 5px;color:#f4c76b}.fta-candle-lesson-visual p{font-size:12px;line-height:1.5;color:#dbe4f0;margin:7px 0 0}.fta-candle-lesson-visual svg{display:block;width:100%;height:auto;background:#101c2b;border-radius:9px}.fta-candle-lesson-visual .av-legend{font-size:10px;color:#aab9c5;margin-top:6px}';
+function candleLessonArt(kind){
+ const green='#43c59e',red='#e28b78',gold='#f4c76b',muted='#aab9c5';
+ const shell=(body)=>'<svg viewBox="0 0 360 190" role="img" aria-label="'+kind+' candlestick teaching diagram"><path d="M12 170H348" stroke="#52677c" opacity=".5"/>'+body+'<text x="180" y="185" text-anchor="middle" fill="'+muted+'" font-size="9">Schematic teaching example • not live market data</text></svg>';
+ const bar=(x,o,c,h,l,col,w=22)=>'<line x1="'+x+'" y1="'+h+'" x2="'+x+'" y2="'+l+'" stroke="'+col+'" stroke-width="3"/><rect x="'+(x-w/2)+'" y="'+Math.min(o,c)+'" width="'+w+'" height="'+Math.max(3,Math.abs(c-o))+'" rx="2" fill="'+col+'"/>';
+ if(kind==='anatomy'){
+  return shell(bar(112,112,72,28,158,green,34)+
+   '<g stroke="'+gold+'" stroke-dasharray="3 3" fill="none"><path d="M130 28H218M130 72H218M130 112H218M130 158H218"/></g>'+
+   '<g fill="#f2f5f9" font-size="12"><text x="226" y="32">HIGH</text><text x="226" y="76">CLOSE</text><text x="226" y="116">OPEN</text><text x="226" y="162">LOW</text></g>'+
+   '<text x="42" y="18" fill="'+green+'" font-size="11">Bullish candle</text>');
+ }
+ if(kind==='single'){
+  return shell(bar(88,68,58,42,166,green,24)+bar(270,112,120,24,142,red,24)+
+   '<g fill="#f2f5f9" font-size="11"><text x="88" y="20" text-anchor="middle">HAMMER</text><text x="270" y="20" text-anchor="middle">SHOOTING STAR</text><text x="88" y="180" text-anchor="middle">Long lower wick</text></g>'+
+   '<path d="M88 72V166M270 24V112" stroke="'+gold+'" stroke-dasharray="3 3"/>');
+ }
+ if(kind==='indecision'){
+  return shell(bar(100,88,91,38,148,gold,18)+bar(260,82,91,35,145,gold,28)+
+   '<g fill="#f2f5f9" font-size="11"><text x="100" y="20" text-anchor="middle">DOJI</text><text x="260" y="20" text-anchor="middle">SPINNING TOP</text><text x="100" y="166" text-anchor="middle">Near-equal open/close</text><text x="260" y="166" text-anchor="middle">Small body, two wicks</text></g>');
+ }
+ if(kind==='marubozu'){
+  return shell(bar(180,132,48,42,138,green,38)+
+   '<g fill="#f2f5f9" font-size="11"><text x="180" y="20" text-anchor="middle">BULLISH MARUBOZU</text><text x="180" y="160" text-anchor="middle">Large body • very small wicks</text></g>');
+ }
+ if(kind==='engulf'){
+  return shell(bar(112,55,105,35,122,red,34)+bar(245,118,42,30,130,green,42)+
+   '<g fill="#f2f5f9" font-size="11"><text x="112" y="20" text-anchor="middle">BEARISH</text><text x="245" y="20" text-anchor="middle">BULLISH ENGULFING</text></g>'+
+   '<path d="M218 55V105M218 55H230M218 105H230" stroke="'+gold+'" fill="none"/>');
+ }
+ if(kind==='stars'){
+  return shell(bar(42,42,100,30,112,red,15)+bar(92,98,103,82,118,gold,15)+bar(142,110,42,30,120,green,15)+
+   bar(218,110,42,30,120,green,15)+bar(268,48,54,34,70,gold,15)+bar(318,45,112,34,122,red,15)+
+   '<g fill="#f2f5f9" font-size="9"><text x="92" y="20" text-anchor="middle">MORNING STAR</text><text x="268" y="20" text-anchor="middle">EVENING STAR</text></g>');
+ }
+ if(kind==='location'){
+  return shell('<path d="M18 116H342" stroke="'+gold+'" stroke-dasharray="5 4" stroke-width="2"/>'+
+   '<path d="M28 45L72 68L112 80L150 103L190 91L230 113L270 143L312 105" stroke="#7ba7ff" stroke-width="2" fill="none"/>'+
+   bar(270,124,112,100,157,green,20)+
+   '<text x="22" y="108" fill="'+gold+'" font-size="10">Support zone</text><text x="270" y="25" text-anchor="middle" fill="'+green+'" font-size="10">Sweep + rejection</text>'+
+   '<path d="M270 157V116" stroke="'+green+'" stroke-dasharray="3 3"/>');
+ }
+ if(kind==='wicks'){
+  return shell('<path d="M18 118H342" stroke="'+gold+'" stroke-dasharray="5 4" stroke-width="2"/>'+
+   bar(70,78,60,48,145,green,18)+bar(135,72,64,42,151,green,18)+bar(200,76,62,45,147,green,18)+
+   '<path d="M265 52V151" stroke="'+red+'" stroke-width="3"/><rect x="255" y="74" width="20" height="24" fill="'+red+'"/>'+
+   '<text x="22" y="108" fill="'+gold+'" font-size="10">Repeated reaction area</text><text x="265" y="25" text-anchor="middle" fill="'+red+'" font-size="10">Long wick</text>'+
+   '<text x="180" y="162" text-anchor="middle" fill="#f2f5f9" font-size="10">Wicks show traded extremes; they do not prove which orders executed</text>');
+ }
+ return shell('');
+}
+function makeCandleLessonCard(title,caption,kind){
+ const card=document.createElement('section');card.className='fta-candle-lesson-visual';
+ const h=document.createElement('h4');h.textContent=title;
+ const art=document.createElement('div');art.innerHTML=candleLessonArt(kind);
+ const p=document.createElement('p');p.textContent=caption;
+ card.append(h,art,p);return card;
+}
+function insertCandleLessonVisuals(host){
+ if(!document.getElementById('fta-candle-lesson-css')){const st=document.createElement('style');st.id='fta-candle-lesson-css';st.textContent=candleLessonCss;document.head.appendChild(st)}
+ const plans=[
+  {match:/VOCABULARY OF CANDLES/i,cards:[
+   ['Candle anatomy: OHLC','The wick extremes mark High and Low. The body runs between Open and Close. This example is bullish because Close is above Open.','anatomy'],
+   ['Hammer and shooting star','A hammer has a small body near the upper end and a long lower wick. A shooting star has a small body near the lower end and a long upper wick. Context is essential.','single'],
+   ['Doji and spinning top','A doji has a very small or near-zero body. A spinning top has a small body with visible upper and lower wicks. Neither gives direction alone.','indecision'],
+   ['Marubozu','A marubozu has a long body and very small or absent wicks. This bullish example closes near its high.','marubozu']
+  ]},
+  {match:/THE COMBINATIONS/i,cards:[
+   ['Engulfing pattern: compare candle bodies','The second candle body fully covers the prior candle body. The wicks do not need to be engulfed.','engulf'],
+   ['Morning and evening star structure','A three-candle teaching model: strong first candle, small pause candle, then a strong opposite candle that closes well into the first body. Reverse the sequence for an evening star.','stars']
+  ]},
+  {match:/LOCATION IS EVERYTHING/i,cards:[
+   ['Location gives the candle context','This schematic shows price testing a support area, briefly sweeping below it, then closing back above. A hammer-like rejection is more meaningful at a planned level than in the middle of a range.','location']
+  ]},
+  {match:/WICKS ARE FOOTPRINTS OF LIQUIDITY/i,cards:[
+   ['Reading wick clusters carefully','Repeated wicks can show rejection around a price area. A wick can be consistent with a liquidity sweep, but a candle alone cannot prove which orders were resting or executed.','wicks']
+  ]}
+ ];
+ const headings=Array.from(host.querySelectorAll('h3'));
+ plans.forEach(plan=>{
+  const heading=headings.find(h=>plan.match.test(h.textContent||''));
+  if(!heading)return;
+  let before=heading.nextElementSibling;
+  while(before&&before.tagName!=='H3')before=before.nextElementSibling;
+  const frag=document.createDocumentFragment();
+  plan.cards.forEach(c=>frag.appendChild(makeCandleLessonCard(c[0],c[1],c[2])));
+  host.insertBefore(frag,before||null);
+ });
+}
+
 function mount(id){
  const host=$('lbody');if(!host)return;
  const info=lessonInfo(id);
  // Replace only the older visual card; never alter lesson text, quizzes or progress.
  host.querySelectorAll('.fta-vl,.fta-academy-visual').forEach(n=>n.remove());
+ host.querySelectorAll('.fta-candle-lesson-visual').forEach(n=>n.remove());
  if(!document.getElementById('fta-academy-visual-css')){const st=document.createElement('style');st.id='fta-academy-visual-css';st.textContent=css;document.head.appendChild(st)}
+ if(Number(id)===14){insertCandleLessonVisuals(host);return;}
  const card=document.createElement('section');card.className='fta-academy-visual';card.setAttribute('aria-label','Illustrated example for '+info.title);
  const k=document.createElement('div');k.className='av-kicker';k.textContent='Academy 2.0 • '+info.category+' visual example';
  const h=document.createElement('h3');h.textContent='📘 '+info.heading;
