@@ -1,0 +1,94 @@
+/* FTA Academy-wide lesson visuals v1 — additive, offline-first, preserves lesson content/progress */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rules=[
+ ['candles',/candl|doji|hammer|shooting star|engulf|marubozu|wick|morning star|evening star|spinning top/],
+ ['smc',/liquidity|sweep|order block|fair value gap|\bfvg\b|\bbos\b|\bchoch\b|displacement|supply|demand|institutional price|smart money/],
+ ['structure',/market structure|higher high|lower low|trendline|trend channel|support|resistance|breakout|reversal|continuation|price action/],
+ ['risk',/risk|leverage|margin|position siz|lot siz|drawdown|stop loss|money management|capital/],
+ ['pip',/pip value|\bpip\b|spread|bid|ask|quote|currency pair|forex trading|exchange rate/],
+ ['indicator',/moving average|\bema\b|\bsma\b|rsi|macd|oscillator|fibonacci|supertrend|indicator/],
+ ['macro',/central bank|interest rate|carry trade|inflation|nfp|economic|fundamental|macro|yield|news|intermarket|correlation|cot report|sentiment/],
+ ['profile',/volume profile|market profile|point of control|\bpoc\b|high volume|low volume|order book|microstructure|order flow|absorption/],
+ ['wyckoff',/wyckoff|accumulation|distribution|markup|markdown|spring|upthrust/],
+ ['psychology',/psycholog|emotion|discipline|patience|bias|revenge|fomo|cognitive|self-regulation|identity|temperament/],
+ ['journal',/journal|weekly review|audit|record keeping|quantitative|performance review|trade statistics|compliance/],
+ ['workflow',/routine|session|schedule|checklist|trading plan|execution|trade management|partial|break-even|runner|broker|prop firm|demo to live|environment|mentorship|education|research|tax|legal/],
+ ['code',/algorithm|mql4|mql5|python|automated|algorithmic|backtest|forward test/]
+];
+const examples={
+ candles:{name:'Candlestick anatomy and pattern example',caption:'Read the candle body from open to close; the wicks mark the high and low. Pattern meaning depends on location and confirmation.',labels:['HIGH','OPEN','CLOSE','LOW']},
+ smc:{name:'Institutional price-action example',caption:'The marked zone or event is a study area. Confirm the surrounding structure and candle close; no single SMC label guarantees a reaction.',labels:['Liquidity','Displacement','Study zone','Return']},
+ structure:{name:'Price structure example',caption:'Follow meaningful swing points. A structural break needs context and a decisive close; a single wick is not enough.',labels:['Swing high','Higher low','Break','Trend']},
+ risk:{name:'Risk and trade-planning example',caption:'Set the cash risk first, define invalidation, then calculate position size from the stop distance. If the size is not valid, skip the trade.',labels:['Account','Risk limit','Stop distance','Position size']},
+ pip:{name:'Forex quote and price-movement example',caption:'Compare the quoted prices carefully. Pip size, spread and pip value depend on the instrument and its contract specifications.',labels:['Bid','Ask','Price move','Pip']},
+ indicator:{name:'Indicator and price-context example',caption:'Indicators summarize past price. Use them as context or confirmation, not as guaranteed predictions or standalone instructions.',labels:['Price','Indicator','Context','Confirm']},
+ macro:{name:'Macro market relationship example',caption:'Economic data and policy expectations can influence currencies through changing yields, risk appetite and capital flows. Relationships are not guaranteed.',labels:['Data','Expectations','Capital flow','Currency']},
+ profile:{name:'Order-flow and volume example',caption:'The diagram illustrates where activity or resting liquidity may cluster. Interpret the evidence with the instrument and data source in mind.',labels:['Liquidity','Activity','Price','Reaction']},
+ wyckoff:{name:'Wyckoff market-cycle example',caption:'Accumulation, markup, distribution and markdown are interpretive phases. Real markets can be irregular and do not have to follow a perfect cycle.',labels:['Accumulation','Markup','Distribution','Markdown']},
+ psychology:{name:'Decision-discipline example',caption:'Pause, check your written rules and only act when the setup still qualifies. Emotion is information about your state, not a trade signal.',labels:['Pause','Notice','Check plan','Decide']},
+ journal:{name:'Trading-journal review example',caption:'Record the setup and execution, then review a meaningful sample. Separate process compliance from the financial outcome of one trade.',labels:['Record','Measure','Review','Improve']},
+ workflow:{name:'Trading process example',caption:'Use a repeatable sequence: prepare, wait for the conditions, execute the written plan and review. A checklist does not guarantee a winning trade.',labels:['Prepare','Wait','Execute','Review']},
+ code:{name:'Algorithm workflow example',caption:'A trading system receives data, checks explicit rules, applies risk controls and records the result. Backtests do not guarantee live performance.',labels:['Market data','Rules','Risk checks','Log']}
+};
+function svg(type,id){
+ const e=examples[type]||examples.workflow, n=Number(id)||0;
+ const colors=['#43c59e','#7ba7ff','#f4c76b','#e28b78'];
+ let s='<svg viewBox="0 0 340 170" role="img" aria-label="'+esc(e.name)+'"><path d="M12 142H328" stroke="#8293a8" opacity=".5"/>';
+ if(type==='candles'||type==='smc'||type==='structure'||type==='indicator'||type==='profile'||type==='wyckoff'){
+  const vals=Array.from({length:10},(_,i)=>54+Math.sin((i+n)*1.17)*17+Math.sin((i+n)*.43)*20+(i*1.2));
+  const min=Math.min(...vals)-20,max=Math.max(...vals)+20,y=v=>18+(max-v)/(max-min)*108;
+  s+='<path d="M12 48H328M12 92H328M12 132H328" stroke="#65778d" stroke-dasharray="3 5" opacity=".45"/>';
+  vals.forEach((v,i)=>{const p=i?vals[i-1]:v-5,x=22+i*32,up=v>=p,top=y(Math.max(v,p)),bot=y(Math.min(v,p));s+='<line x1="'+x+'" y1="'+Math.max(12,top-10)+'" x2="'+x+'" y2="'+Math.min(140,bot+10)+'" stroke="'+(up?colors[0]:colors[3])+'" stroke-width="2"/><rect x="'+(x-7)+'" y="'+top+'" width="14" height="'+Math.max(4,bot-top)+'" rx="2" fill="'+(up?colors[0]:colors[3])+'"/>'});
+  if(type==='smc'){s+='<rect x="150" y="66" width="72" height="24" fill="'+colors[2]+'" opacity=".22" stroke="'+colors[2]+'"/><path d="M12 50H328" stroke="'+colors[2]+'" stroke-dasharray="5 4"/><text x="224" y="62" fill="'+colors[2]+'" font-size="10">Key level / zone</text>'}
+  if(type==='structure'){s+='<path d="M16 115L74 82L112 98L170 58L211 78L270 34L320 48" fill="none" stroke="'+colors[1]+'" stroke-width="2"/><text x="270" y="24" fill="'+colors[1]+'" font-size="10">Swing high</text>'}
+  if(type==='indicator'){s+='<path d="M18 115Q80 102 120 90T220 65T322 43" fill="none" stroke="'+colors[2]+'" stroke-width="2.5"/><text x="18" y="18" fill="'+colors[2]+'" font-size="10">Illustrative indicator line</text>'}
+  if(type==='profile'){[24,40,68,94,72,48,28].forEach((w,i)=>{s+='<rect x="'+(170-w/2)+'" y="'+(28+i*15)+'" width="'+w+'" height="10" rx="2" fill="'+colors[1]+'" opacity=".8"/>'})}
+  if(type==='wyckoff'){s+='<path d="M18 90H322" stroke="'+colors[2]+'" stroke-dasharray="4 4"/><text x="18" y="22" fill="'+colors[2]+'" font-size="10">Range → expansion → range</text>'}
+ } else if(type==='risk'||type==='pip'||type==='macro'||type==='code'||type==='workflow'||type==='psychology'||type==='journal'){
+  const labs=type==='risk'?['Account','Risk','Stop','Size']:type==='pip'?['Bid','Ask','Move','Pips']:type==='macro'?['Data','Expectations','Flows','FX']:type==='code'?['Data','Rules','Risk','Log']:type==='journal'?['Record','Measure','Review','Improve']:type==='psychology'?['Pause','Notice','Check','Decide']:['Prepare','Wait','Execute','Review'];
+  labs.forEach((t,i)=>{const x=8+i*84;s+='<rect x="'+x+'" y="48" width="72" height="54" rx="8" fill="'+colors[i]+'" fill-opacity=".16" stroke="'+colors[i]+'"/><text x="'+(x+36)+'" y="77" text-anchor="middle" fill="#f2f5f9" font-size="10" font-weight="700">'+t+'</text><text x="'+(x+36)+'" y="91" text-anchor="middle" fill="'+colors[i]+'" font-size="8">'+(i+1)+'</text>';if(i<3)s+='<path d="M'+(x+73)+' 75h10m-4 -4l4 4l-4 4" stroke="#f4c76b" fill="none"/>'})
+ } else {
+  s+='<path d="M28 120V38H312" stroke="#9fb0c3" fill="none"/><path d="M42 104L104 80L150 92L205 55L288 32" stroke="'+colors[0]+'" stroke-width="3" fill="none"/>';
+ }
+ s+='<text x="170" y="160" text-anchor="middle" fill="#aab9c5" font-size="9">Original educational illustration • not live market data</text></svg>';
+ return s;
+}
+function lessonInfo(id){
+ let title='Lesson '+id,category='Academy';
+ try{if(typeof T!=='undefined'){for(const [cat,items] of Object.entries(T)){const hit=items.find(x=>Number(x[0])===Number(id));if(hit){title=hit[1];category=cat;break}}}}catch(_){}
+ let content=null;try{if(typeof CONTENT!=='undefined')content=CONTENT[Number(id)]}catch(_){}
+ const first=content&&content.body&&content.body[0];
+ const heading=first&&first.h?first.h.replace(/<[^>]*>/g,'').replace(/[📘📊🕯️🧠📈🎯⚠️💡🏛️🔍🧭📓📉]/g,'').trim():'';
+ const paragraph=first&&first.p&&first.p[0]?String(first.p[0]):'';
+ const text=(title+' '+heading+' '+paragraph).toLowerCase();
+ let type='workflow';for(const [key,re] of rules){if(re.test(text)){type=key;break}}
+ return {title,category,heading:heading||title,paragraph,type};
+}
+const css='.fta-academy-visual{margin:18px 0 22px;padding:15px;border:1px solid var(--line,#33415a);border-radius:14px;background:var(--card,#1f2b3e);color:var(--txt,#f2f5f9)}.fta-academy-visual .av-kicker{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#43c59e;font-weight:800}.fta-academy-visual h3{font-size:17px;margin:7px 0 4px}.fta-academy-visual .av-sub{font-size:12px;color:var(--mut,#aab9c5);margin:0 0 8px}.fta-academy-visual .av-art{background:#101c2b;border-radius:10px;padding:8px;margin:10px 0}.fta-academy-visual svg{display:block;width:100%;height:auto}.fta-academy-visual .av-caption{font-size:13px;line-height:1.55;color:#dbe4f0;margin:8px 0 0}.fta-academy-visual .av-note{font-size:10px;color:var(--mut,#aab9c5);margin:8px 0 0}';
+function mount(id){
+ const host=$('lbody');if(!host)return;
+ const info=lessonInfo(id);
+ // Replace only the older visual card; never alter lesson text, quizzes or progress.
+ host.querySelectorAll('.fta-vl,.fta-academy-visual').forEach(n=>n.remove());
+ if(!document.getElementById('fta-academy-visual-css')){const st=document.createElement('style');st.id='fta-academy-visual-css';st.textContent=css;document.head.appendChild(st)}
+ const card=document.createElement('section');card.className='fta-academy-visual';card.setAttribute('aria-label','Illustrated example for '+info.title);
+ const k=document.createElement('div');k.className='av-kicker';k.textContent='Academy 2.0 • '+info.category+' visual example';
+ const h=document.createElement('h3');h.textContent='📘 '+info.heading;
+ const sub=document.createElement('p');sub.className='av-sub';sub.textContent=info.title;
+ const art=document.createElement('div');art.className='av-art';art.innerHTML=svg(info.type,id);
+ const cap=document.createElement('p');cap.className='av-caption';cap.textContent=examples[info.type].caption;
+ const note=document.createElement('p');note.className='av-note';note.textContent='Study aid only. This is an original illustration, not a live chart, signal or promise of a market outcome.';
+ card.append(k,h,sub,art,cap,note);host.appendChild(card);
+}
+function init(){
+ if(typeof window.openLesson!=='function'||window.openLesson.__ftaAcademyVisuals)return;
+ const original=window.openLesson;
+ const wrapped=function(id){const result=original.apply(this,arguments);mount(id);return result};
+ wrapped.__ftaAcademyVisuals=true;window.openLesson=wrapped;
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+window.FTAAcademyVisuals={version:'1.0.0',mount:mount,lessonInfo:lessonInfo};
+})();
