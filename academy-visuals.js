@@ -160,9 +160,8 @@ function insertCandleLessonVisuals(host){
 
 function sectionType(text){
  const value=String(text||'').toLowerCase();
- let type='workflow';
- for(const [key,re] of rules){if(re.test(value)){type=key;break}}
- return type;
+ for(const [key,re] of rules){if(re.test(value))return key}
+ return null;
 }
 function mount(id){
  const host=$('lbody');if(!host)return;
@@ -195,7 +194,7 @@ function mount(id){
  const used=new Set();
  let inserted=0;
  const candidates=sections.map((section,index)=>({
-  section,index,type:sectionType(info.title+' '+section.heading+' '+section.text)
+  section,index,type:sectionType(section.heading+' '+section.text)||info.type
  }));
  for(const item of candidates){
   if(inserted>=3)break;
