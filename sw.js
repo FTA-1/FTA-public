@@ -1,5 +1,5 @@
-/* FTA sw v3 — network-first pages, cache same-origin static assets ONLY, never cache data/API */
-const CACHE='fta-v4';
+/* FTA sw v4 — network-first pages and scripts; cache-first other static assets; never cache data/API */
+const CACHE='fta-v5';
 const STATIC_EXT=/\.(js|css|png|jpg|jpeg|svg|ico|woff2?|webmanifest)$/;
 self.addEventListener('install',function(e){ self.skipWaiting(); });
 self.addEventListener('activate',function(e){
@@ -17,6 +17,13 @@ self.addEventListener('fetch',function(e){
     return;
   }
   var isSameOrigin=url.origin===self.location.origin;
+  if(isSameOrigin && /\.js$/.test(url.pathname)){
+    e.respondWith(fetch(req).then(function(res){
+      if(res.ok){ var cp=res.clone(); caches.open(CACHE).then(function(c){ c.put(req,cp); }); }
+      return res;
+    }).catch(function(){ return caches.match(req); }));
+    return;
+  }
   if(isSameOrigin && STATIC_EXT.test(url.pathname)){
     e.respondWith(caches.match(req).then(function(hit){
       return hit || fetch(req).then(function(res){
