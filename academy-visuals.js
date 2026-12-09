@@ -158,22 +158,76 @@ function insertCandleLessonVisuals(host){
  });
 }
 
+function sectionType(text){
+ const value=String(text||'').toLowerCase();
+ let type='workflow';
+ for(const [key,re] of rules){if(re.test(value)){type=key;break}}
+ return type;
+}
 function mount(id){
  const host=$('lbody');if(!host)return;
  const info=lessonInfo(id);
- // Replace only the older visual card; never alter lesson text, quizzes or progress.
- host.querySelectorAll('.fta-vl,.fta-academy-visual').forEach(n=>n.remove());
- host.querySelectorAll('.fta-candle-lesson-visual').forEach(n=>n.remove());
- if(!document.getElementById('fta-academy-visual-css')){const st=document.createElement('style');st.id='fta-academy-visual-css';st.textContent=css;document.head.appendChild(st)}
+ // Remove only generated teaching visuals; preserve lesson text, quizzes and progress.
+ host.querySelectorAll('.fta-vl,.fta-academy-visual,.fta-candle-lesson-visual').forEach(n=>n.remove());
+ if(!document.getElementById('fta-academy-visual-css')){
+  const st=document.createElement('style');st.id='fta-academy-visual-css';st.textContent=css;document.head.appendChild(st);
+ }
  if(Number(id)===14){insertCandleLessonVisuals(host);return;}
- const card=document.createElement('section');card.className='fta-academy-visual';card.setAttribute('aria-label','Illustrated example for '+info.title);
- const k=document.createElement('div');k.className='av-kicker';k.textContent='Academy 2.0 • '+info.category+' visual example';
- const h=document.createElement('h3');h.textContent='📘 '+info.heading;
- const sub=document.createElement('p');sub.className='av-sub';sub.textContent=info.title;
- const art=document.createElement('div');art.className='av-art';art.innerHTML=svg(info.type,id);
- const cap=document.createElement('p');cap.className='av-caption';cap.textContent=(info.paragraph?info.paragraph.slice(0,260)+(info.paragraph.length>260?'… ':' '):'')+examples[info.type].caption;
- const note=document.createElement('p');note.className='av-note';note.textContent='Study aid only. This is an original illustration, not a live chart, signal or promise of a market outcome.';
- card.append(k,h,sub,art,cap,note);host.appendChild(card);
+
+ // Build real lesson sections from the rendered H3 + following content.
+ const children=Array.from(host.children);
+ const headings=children.filter(node=>node.tagName==='H3');
+ const sections=[];
+ if(headings.length){
+  headings.forEach((heading,index)=>{
+   const start=children.indexOf(heading);
+   const next=index+1<headings.length?children.indexOf(headings[index+1]):children.length;
+   const nodes=children.slice(start,next);
+   const bodyText=nodes.map(node=>node.textContent||'').join(' ');
+   sections.push({heading:heading.textContent||info.title,nodes:nodes,text:bodyText});
+  });
+ }else{
+  sections.push({heading:info.heading||info.title,nodes:children,text:host.textContent||''});
+ }
+
+ // Add up to three distinct, topic-matched visuals per lesson, directly after
+ // the section they explain. Never append every visual to the lesson footer.
+ const used=new Set();
+ let inserted=0;
+ const candidates=sections.map((section,index)=>({
+  section,index,type:sectionType(info.title+' '+section.heading+' '+section.text)
+ }));
+ for(const item of candidates){
+  if(inserted>=3)break;
+  if(used.has(item.type))continue;
+  used.add(item.type);
+  const example=examples[item.type]||examples.workflow;
+  const card=document.createElement('section');
+  card.className='fta-academy-visual';
+  card.setAttribute('aria-label','Illustrated example for '+info.title);
+  const k=document.createElement('div');k.className='av-kicker';k.textContent='Academy 2.0 • '+info.category+' visual example';
+  const h=document.createElement('h3');h.textContent='📘 '+String(item.section.heading).trim().slice(0,100);
+  const sub=document.createElement('p');sub.className='av-sub';sub.textContent=info.title+' • Visual '+(inserted+1);
+  const art=document.createElement('div');art.className='av-art';art.innerHTML=svg(item.type,Number(id)+item.index);
+  const cap=document.createElement('p');cap.className='av-caption';cap.textContent=example.caption;
+  const note=document.createElement('p');note.className='av-note';note.textContent='Study aid only. Original schematic — not live market data, a trading signal or a promise of results.';
+  card.append(k,h,sub,art,cap,note);
+  const last=item.section.nodes[item.section.nodes.length-1];
+  if(last&&last.parentNode===host)host.insertBefore(card,last.nextSibling);
+  else host.appendChild(card);
+  inserted++;
+ }
+ if(!inserted){
+  const card=document.createElement('section');card.className='fta-academy-visual';
+  card.setAttribute('aria-label','Illustrated example for '+info.title);
+  const k=document.createElement('div');k.className='av-kicker';k.textContent='Academy 2.0 • '+info.category+' visual example';
+  const h=document.createElement('h3');h.textContent='📘 '+info.heading;
+  const sub=document.createElement('p');sub.className='av-sub';sub.textContent=info.title;
+  const art=document.createElement('div');art.className='av-art';art.innerHTML=svg(info.type,id);
+  const cap=document.createElement('p');cap.className='av-caption';cap.textContent=examples[info.type].caption;
+  const note=document.createElement('p');note.className='av-note';note.textContent='Study aid only. Original schematic — not live market data, a trading signal or a promise of results.';
+  card.append(k,h,sub,art,cap,note);host.appendChild(card);
+ }
 }
 function init(){
  if(typeof window.openLesson!=='function'||window.openLesson.__ftaAcademyVisuals)return;
