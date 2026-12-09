@@ -79,7 +79,7 @@ function mount(id){
  const h=document.createElement('h3');h.textContent='📘 '+info.heading;
  const sub=document.createElement('p');sub.className='av-sub';sub.textContent=info.title;
  const art=document.createElement('div');art.className='av-art';art.innerHTML=svg(info.type,id);
- const cap=document.createElement('p');cap.className='av-caption';cap.textContent=examples[info.type].caption;
+ const cap=document.createElement('p');cap.className='av-caption';cap.textContent=(info.paragraph?info.paragraph.slice(0,260)+(info.paragraph.length>260?'… ':' '):'')+examples[info.type].caption;
  const note=document.createElement('p');note.className='av-note';note.textContent='Study aid only. This is an original illustration, not a live chart, signal or promise of a market outcome.';
  card.append(k,h,sub,art,cap,note);host.appendChild(card);
 }
