@@ -99,8 +99,9 @@ function candleLessonArt(kind){
    '<path d="M218 55V105M218 55H230M218 105H230" stroke="'+gold+'" fill="none"/>');
  }
  if(kind==='stars'){
-  return shell(bar(62,45,98,34,112,red,24)+bar(180,96,101,80,120,gold,20)+bar(298,108,42,30,120,green,24)+
-   '<g fill="#f2f5f9" font-size="10"><text x="180" y="20" text-anchor="middle">MORNING STAR</text><text x="62" y="145" text-anchor="middle">1</text><text x="180" y="145" text-anchor="middle">2</text><text x="298" y="145" text-anchor="middle">3</text></g>');
+  return shell(bar(42,42,100,30,112,red,15)+bar(92,98,103,82,118,gold,15)+bar(142,110,42,30,120,green,15)+
+   bar(218,110,42,30,120,green,15)+bar(268,48,54,34,70,gold,15)+bar(318,45,112,34,122,red,15)+
+   '<g fill="#f2f5f9" font-size="9"><text x="92" y="20" text-anchor="middle">MORNING STAR</text><text x="268" y="20" text-anchor="middle">EVENING STAR</text></g>');
  }
  if(kind==='location'){
   return shell('<path d="M18 116H342" stroke="'+gold+'" stroke-dasharray="5 4" stroke-width="2"/>'+
