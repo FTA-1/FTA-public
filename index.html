@@ -123,6 +123,7 @@ canvas{display:none}
 <div id="s-journal" class="screen">
  <div class="lhead"><h1>Trading Journal</h1><div class="sub">Audit-trail journal • edits never delete history</div></div>
  <button class="btn blue" style="margin:12px 16px;width:calc(100% - 32px)" onclick="openForm()">＋ Add New Trade</button>
+  <button class="btn" style="margin:0 16px 12px;width:calc(100% - 32px);border:1px solid var(--acc);color:var(--acc);background:transparent" onclick="snapLogOpen()">📸 SnapLog — Import from Screenshot</button>
  <div id="tlist"></div>
  <div style="text-align:center"><button class="linkbtn" onclick="exportCSV()">⬆ EXPORT JOURNAL (CSV)</button><button class="linkbtn" onclick="doImport()">⬇ UPLOAD TRADE HISTORY (CSV)</button><button class="linkbtn" onclick="toast('🔜 Auto MT5 sync — in development')">🔄 SYNC MT5 — IN DEVELOPMENT</button></div>
  <input type="file" id="csvin" accept=".csv" style="display:none" onchange="importCSV(this.files[0]);this.value=''">
@@ -1976,6 +1977,7 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
 })();
 </script>
 <!-- /FTA NAME v1 -->
+<script src="./snaplog.js" defer></script>
 <script src="./visual-learning.js" defer></script>
 <script src="./smc-practice-lab.js" defer></script>
 <script src="./candlestick-mastery.js" defer></script>
