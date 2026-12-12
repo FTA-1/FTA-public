@@ -1,0 +1,48 @@
+name: SnapLog local OCR checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'snaplog.js'
+      - 'snaplog-ocr.js'
+      - 'index.html'
+      - 'sw.js'
+      - 'tests/**'
+      - '.github/workflows/snaplog-check.yml'
+  push:
+    branches:
+      - feature/fta-snaplog-v1
+    paths:
+      - 'snaplog.js'
+      - 'snaplog-ocr.js'
+      - 'index.html'
+      - 'sw.js'
+      - 'tests/**'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check snaplog.js
+          node --check snaplog-ocr.js
+          node --check tests/snaplog-ocr.test.cjs
+      - name: Run OCR parser regression tests
+        run: node --test tests/snaplog-ocr.test.cjs
+      - name: Verify vendored runtime assets
+        run: |
+          test -s vendor/tesseract/tesseract.min.js
+          test -s vendor/tesseract/worker.min.js
+          test -s vendor/tesseract/lang/eng.traineddata
+          test -s vendor/tesseract/core/tesseract-core.wasm.js
