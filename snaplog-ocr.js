@@ -5,12 +5,14 @@
 (function () {
   'use strict';
   var workerPromise = null;
+  var progressCallback = null;
 
   function asset(path) {
     return new URL(path, document.baseURI).toString();
   }
 
   function getWorker(onProgress) {
+    progressCallback = typeof onProgress === 'function' ? onProgress : null;
     if (!window.Tesseract || typeof window.Tesseract.createWorker !== 'function') {
       return Promise.reject(new Error('Local OCR runtime did not load. Refresh while online and try again.'));
     }
@@ -22,9 +24,7 @@
         gzip: false,
         cacheMethod: 'write',
         logger: function (message) {
-          if (typeof onProgress === 'function' && message && typeof message.progress === 'number') {
-            onProgress(message);
-          }
+          if (typeof progressCallback === 'function' && message) progressCallback(message);
         }
       }).catch(function (error) {
         workerPromise = null;
