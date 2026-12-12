@@ -9,6 +9,7 @@
   var modal = null;
   var ocrDrafts = [];
   var ocrBusy = false;
+  var ocrRunId = 0;
   var MAX_FILES = 8;
   var MAX_BYTES = 8 * 1024 * 1024;
   var ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
@@ -31,6 +32,8 @@
   }
 
   function close() {
+    ocrRunId++;
+    ocrBusy = false;
     clearSelection();
     if (modal) modal.remove();
     modal = null;
@@ -56,6 +59,7 @@
         type: 'button',
         style: 'margin-top:7px;width:100%;padding:7px;border:1px solid #64748b;border-radius:7px;background:#172033;color:#fff'
       }, 'Remove');
+      remove.disabled = ocrBusy;
       remove.addEventListener('click', function () {
         URL.revokeObjectURL(item.url);
         selected.splice(index, 1);
@@ -72,6 +76,7 @@
   }
 
   function addFiles(files) {
+    if (ocrBusy) { window.alert('Wait for the current OCR batch to finish before changing screenshots.'); return; }
     var incoming = Array.prototype.slice.call(files || []);
     var errors = [];
     incoming.forEach(function (file) {
@@ -244,6 +249,7 @@
       return;
     }
     ocrBusy = true;
+    var thisRun = ++ocrRunId;
     ocrDrafts = [];
     var button = modal.querySelector('#snaplog-ocr-run');
     if (button) { button.disabled = true; button.textContent = 'Preparing local OCR…'; }
@@ -252,28 +258,30 @@
     var chain = Promise.resolve();
     queue.forEach(function (item, index) {
       chain = chain.then(function () {
-        if (!modal) return;
+        if (!modal || thisRun !== ocrRunId) return;
         status('Reading screenshot ' + (index + 1) + ' of ' + queue.length + '…');
         return window.FTA_SNAPLOG_OCR.recognize(item.file, function (message) {
-          if (!modal) return;
+          if (!modal || thisRun !== ocrRunId) return;
           var label = message.status || 'Processing';
           if (typeof message.progress === 'number') label += ' ' + Math.round(message.progress * 100) + '%';
           status('Screenshot ' + (index + 1) + ' of ' + queue.length + ': ' + label);
         }).then(function (result) {
-          if (!modal) return;
+          if (!modal || thisRun !== ocrRunId) return;
           ocrDrafts.push({ name: item.file.name, draft: result.draft });
           renderDrafts();
         }).catch(function (error) {
-          if (modal) status('Could not read ' + item.file.name + ': ' + (error.message || 'OCR error') + '. Other screenshots will still be attempted.');
+          if (modal && thisRun === ocrRunId) status('Could not read ' + item.file.name + ': ' + (error.message || 'OCR error') + '. Other screenshots will still be attempted.');
         });
       });
     });
     chain.then(function () {
+      if (thisRun !== ocrRunId) return;
       ocrBusy = false;
       if (!modal) return;
       if (button) { button.disabled = !selected.length; button.textContent = '↻ Read screenshots again'; }
       status(ocrDrafts.length + ' screenshot(s) processed locally. Review every field before using a draft.');
     }).catch(function (error) {
+      if (thisRun !== ocrRunId) return;
       ocrBusy = false;
       if (modal) status('OCR stopped: ' + (error.message || 'unknown error'));
       if (button) { button.disabled = !selected.length; button.textContent = 'Try local OCR again'; }
