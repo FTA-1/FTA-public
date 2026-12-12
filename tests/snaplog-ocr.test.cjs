@@ -53,3 +53,14 @@ test('leaves unrecognised fields blank instead of inventing values', () => {
   assert.ok(draft.missing.includes('ref'));
   assert.ok(draft.missing.includes('open'));
 });
+
+
+test('preserves broker symbol suffixes and detects non-USD P/L currency', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(
+    'Symbol BTCm\nType Sell\nProfit +12.50 ZAR', 88
+  );
+  assert.equal(draft.pair, 'BTCM');
+  assert.equal(draft.dir, 'SELL');
+  assert.equal(draft.pl, '+12.50');
+  assert.equal(draft.plCurrency, 'ZAR');
+});
