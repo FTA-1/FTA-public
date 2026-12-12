@@ -49,7 +49,16 @@
 
   function numberValue(value) {
     if (!value) return '';
-    var match = String(value).replace(/,/g, '').match(/[+-]?\d+(?:\.\d+)?/);
+    var s = String(value).replace(/\s/g, '').replace(/[^0-9,.-]/g, '');
+    var comma = s.lastIndexOf(','), dot = s.lastIndexOf('.');
+    if (comma >= 0 && dot >= 0) {
+      if (comma > dot) s = s.replace(/\./g, '').replace(',', '.');
+      else s = s.replace(/,/g, '');
+    } else if (comma >= 0) {
+      if (/,[0-9]{1,2}$/.test(s)) s = s.replace(',', '.');
+      else s = s.replace(/,/g, '');
+    }
+    var match = s.match(/[+-]?\d+(?:\.\d+)?/);
     return match ? match[0] : '';
   }
 
