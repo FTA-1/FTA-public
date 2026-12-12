@@ -76,3 +76,12 @@ test('reads values placed on the line below their labels', () => {
   assert.equal(draft.plCurrency, 'USD');
   assert.equal(draft.sl, '101.50');
 });
+
+
+test('normalises comma-decimal values without losing the negative sign', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(
+    'Symbol EURUSD\nType Buy\nProfit -1.234,56 EUR', 90
+  );
+  assert.equal(draft.pl, '-1234.56');
+  assert.equal(draft.plCurrency, 'EUR');
+});
