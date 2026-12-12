@@ -1,6 +1,6 @@
 /* FTA sw v4 — network-first pages and scripts; cache-first other static assets; never cache data/API */
-const CACHE='fta-v5';
-const STATIC_EXT=/\.(js|css|png|jpg|jpeg|svg|ico|woff2?|webmanifest)$/;
+const CACHE='fta-v6';
+const STATIC_EXT=/\.(js|css|png|jpg|jpeg|svg|ico|woff2?|webmanifest|traineddata)$/;
 self.addEventListener('install',function(e){ self.skipWaiting(); });
 self.addEventListener('activate',function(e){
   e.waitUntil(caches.keys().then(function(ks){
