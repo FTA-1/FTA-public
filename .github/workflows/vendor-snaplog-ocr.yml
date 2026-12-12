@@ -42,9 +42,9 @@ jobs:
           tar -xzf "$CORE_TGZ" -C /tmp/fta-ocr/core --strip-components=1
           test -s /tmp/fta-ocr/tesseract/dist/tesseract.min.js
           test -s /tmp/fta-ocr/tesseract/dist/worker.min.js
-          CORE_COUNT="$(find /tmp/fta-ocr/core -maxdepth 1 -type f \\( -name 'tesseract-core*.js' -o -name 'tesseract-core*.wasm' \\) | wc -l)"
-          if [ "$CORE_COUNT" -lt 12 ]; then
-            echo "Expected the complete Tesseract.js Core 7.0.0 variant set; found $CORE_COUNT files."
+          CORE_COUNT="$(find /tmp/fta-ocr/core -maxdepth 1 -type f -name 'tesseract-core*.wasm.js' | wc -l)"
+          if [ "$CORE_COUNT" -ne 6 ]; then
+            echo "Expected all six Tesseract.js Core 7.0.0 wasm.js variants; found $CORE_COUNT files."
             exit 1
           fi
 
@@ -57,32 +57,31 @@ jobs:
           cp /tmp/fta-ocr/tesseract/dist/tesseract.min.js "$DEST/"
           cp /tmp/fta-ocr/tesseract/dist/worker.min.js "$DEST/"
           cp /tmp/fta-ocr/tesseract/LICENSE.md "$DEST/LICENSE-tesseract.js"
-          cp /tmp/fta-ocr/core/tesseract-core*.js "$DEST/core/"
-          cp /tmp/fta-ocr/core/tesseract-core*.wasm "$DEST/core/"
+          cp /tmp/fta-ocr/core/tesseract-core*.wasm.js "$DEST/core/"
           cp /tmp/fta-ocr/core/LICENSE "$DEST/LICENSE-tesseract.js-core"
           curl --fail --location --retry 3 \
             "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/eng.traineddata" \
             --output "$DEST/lang/eng.traineddata"
-          cp <(curl --fail --location --retry 3 \
-            "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/LICENSE") \
-            "$DEST/LICENSE-tessdata_fast"
+          curl --fail --location --retry 3 \
+            "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/LICENSE" \
+            --output "$DEST/LICENSE-tessdata_fast"
           test "$(wc -c < "$DEST/lang/eng.traineddata")" -gt 1000000
-          test -s "$DEST/core/tesseract-core.wasm.js"
-          test -s "$DEST/core/tesseract-core-simd.wasm.js"
-          test -s "$DEST/core/tesseract-core-lstm.wasm.js"
-          test -s "$DEST/core/tesseract-core-simd-lstm.wasm.js"
+          for variant in tesseract-core.wasm.js tesseract-core-lstm.wasm.js tesseract-core-simd.wasm.js tesseract-core-simd-lstm.wasm.js tesseract-core-relaxedsimd.wasm.js tesseract-core-relaxedsimd-lstm.wasm.js; do
+            test -s "$DEST/core/$variant"
+          done
           cat > "$DEST/README.txt" <<'EOF'
-          FTA SnapLog local OCR vendor assets
+FTA SnapLog local OCR vendor assets
 
-          Runtime: Tesseract.js 7.0.0 (Apache-2.0)
-          Core: tesseract.js-core 7.0.0 (Apache-2.0)
-          English model: tesseract-ocr/tessdata_fast at commit
-          87416418657359cb625c412a48b6e1d6d41c29bd (Apache-2.0)
+Runtime: Tesseract.js 7.0.0 (Apache-2.0)
+Core: tesseract.js-core 7.0.0 (Apache-2.0)
+English model: tesseract-ocr/tessdata_fast at commit
+87416418657359cb625c412a48b6e1d6d41c29bd (Apache-2.0)
 
-          These files are vendored for same-origin/offline-capable use.
-          Do not replace them with an unpinned CDN dependency.
-          Update only through the reviewed vendor workflow.
-          EOF
+The six core .wasm.js variants are the files selected by the v7 browser
+worker's feature detection. They are kept same-origin for offline-capable use.
+Do not replace them with an unpinned CDN dependency.
+Update only through the reviewed vendor workflow.
+EOF
 
       - name: Verify asset manifest and sizes
         shell: bash
@@ -91,7 +90,7 @@ jobs:
           test -s vendor/tesseract/tesseract.min.js
           test -s vendor/tesseract/worker.min.js
           test -s vendor/tesseract/lang/eng.traineddata
-          test "$(find vendor/tesseract/core -maxdepth 1 -type f | wc -l)" -ge 12
+          test "$(find vendor/tesseract/core -maxdepth 1 -type f -name '*.wasm.js' | wc -l)" -eq 6
           echo "Vendor payload:"
           du -sh vendor/tesseract
           find vendor/tesseract -maxdepth 2 -type f -printf '%P %s bytes\\n' | sort
