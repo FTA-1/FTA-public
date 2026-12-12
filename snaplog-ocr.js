@@ -43,7 +43,7 @@
   }
 
   function findValue(lines, labels) {
-    var re = new RegExp('^\\s*(?:' + labels.join('|') + ')\\s*(?:[:：=\\-]|\\s)\\s*(.*?)\\s*$', 'i');
+    var re = new RegExp('^\\s*(?:' + labels.join('|') + ')\\s*(?:[:：=]|\\s)\\s*(.*?)\\s*$', 'i');
     for (var i = 0; i < lines.length; i++) {
       var match = lines[i].match(re);
       if (match && match[1]) return clean(match[1]);
