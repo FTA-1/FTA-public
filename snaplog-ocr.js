@@ -1,4 +1,5 @@
 /* FTA SnapLog OCR engine v1 — local-only Tesseract.js 7.0.0.
+ * Parser regression coverage lives in tests/snaplog-ocr.test.cjs.
  * Images and OCR text remain in this browser. No network API or AI service is called.
  */
 (function () {
