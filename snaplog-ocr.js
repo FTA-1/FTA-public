@@ -113,6 +113,8 @@
       tp: numberValue(raw.tp),
       sl: numberValue(raw.sl),
       pl: numberValue(raw.pl),
+      plCurrency: ((raw.pl.match(/\b(USD|ZAR|EUR|GBP|AUD|CAD|CHF|JPY)\b/i) || [])[1] || '').toUpperCase(),
+      timeSecondsPresent: /:\d{2}:\d{2}/.test(raw.ot) || /:\d{2}:\d{2}/.test(raw.ct),
       swap: numberValue(raw.swap),
       comm: numberValue(raw.comm),
       tf: '',
