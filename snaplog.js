@@ -185,7 +185,9 @@
       card.appendChild(el('h3', { style: 'font-size:15px;margin:0 0 5px;color:#fff' },
         'Draft ' + (index + 1) + ' · ' + entry.name));
       card.appendChild(el('p', { style: 'font-size:12px;color:#93c5fd;margin:0 0 9px' },
-        'OCR confidence: ' + Math.round(d.confidence) + '%. This is an overall OCR score, not proof that each field is correct.'));
+        'OCR confidence: ' + Math.round(d.confidence) + '%. This is an overall OCR score, not proof that each field is correct. P/L currency detected: ' + (d.plCurrency || 'not identified') + '.'));
+      if (d.timeSecondsPresent) card.appendChild(el('p', { style: 'font-size:12px;color:#fbbf24;margin:0 0 9px' },
+        'The screenshot includes seconds. The current journal form stores time only to the minute; seconds will not be retained.'));
       if (d.confidence < 70) {
         card.appendChild(el('p', { style: 'font-size:12px;color:#fbbf24;margin:0 0 9px' },
           'Low overall OCR confidence. Compare every extracted value with the screenshot.'));
@@ -198,7 +200,7 @@
         ['ref','Ticket / deal reference','text'], ['pair','Symbol exactly as shown','text'],
         ['dir','Direction BUY / SELL','text'], ['lots','Volume / lots','number'],
         ['open','Open price','number'], ['close','Close price','number'],
-        ['ot','Open time (device-local entry)','datetime-local'], ['ct','Close time (device-local entry)','datetime-local'],
+        ['ot','Open time (as displayed; no timezone conversion)','datetime-local'], ['ct','Close time (as displayed; no timezone conversion)','datetime-local'],
         ['tp','Take profit','number'], ['sl','Stop loss','number'],
         ['closedBy','Closed by: TP / SL / MANUAL','text'], ['pl','Profit / loss (as displayed)','number'],
         ['swap','Swap','number'], ['comm','Commission','number'], ['tf','Timeframe (leave blank if absent)','text']
@@ -285,6 +287,12 @@
       window.alert('This draft is missing required fields: ' + missing.join(', ') + '. Fill them in from the screenshot before continuing.');
       return;
     }
+    if (d.plCurrency && d.plCurrency !== 'USD') {
+      window.alert('This journal currently records P/L in USD, but OCR detected ' + d.plCurrency + '. SnapLog will not silently convert or relabel it. Do not transfer this draft until the journal supports that account currency.');
+      return;
+    }
+    if (!d.plCurrency && !window.confirm('The screenshot currency was not clearly identified. The existing journal field is USD. Confirm that this trade P/L is in USD before continuing.')) return;
+    if (d.timeSecondsPresent && !window.confirm('The journal stores times only to the minute. The seconds shown in the screenshot will be lost. Continue?')) return;
     if (!/^(BUY|SELL)$/i.test(d.dir)) {
       window.alert('Direction must be BUY or SELL.');
       return;
