@@ -1,0 +1,55 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const source = fs.readFileSync('snaplog-ocr.js', 'utf8');
+const sandbox = { window: {}, document: { baseURI: 'https://example.test/FTA-public/' }, URL, Promise };
+vm.runInNewContext(source, sandbox);
+
+test('parses the supplied Exness-style closed trade without changing the symbol', () => {
+  const text = [
+    'Ticket 646004955',
+    'Symbol BTC',
+    'Type Buy',
+    'Volume 0.05',
+    'Open price 46893.79',
+    'Close price 46753.71',
+    'Open time 8 Dec 2026 04:52:44',
+    'Close time 8 Dec 2026 05:00:13',
+    'Closed by Stop Loss',
+    'SL 46753.71',
+    'TP 47193.71',
+    'Profit -7.00 USD',
+    'Swap 0.00 USD',
+    'Commission 0.00 USD'
+  ].join('\n');
+
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(text, 94);
+  assert.equal(draft.ref, '646004955');
+  assert.equal(draft.pair, 'BTC');
+  assert.equal(draft.dir, 'BUY');
+  assert.equal(draft.lots, '0.05');
+  assert.equal(draft.open, '46893.79');
+  assert.equal(draft.close, '46753.71');
+  assert.equal(draft.ot, '2026-12-08T04:52');
+  assert.equal(draft.ct, '2026-12-08T05:00');
+  assert.equal(draft.closedBy, 'SL');
+  assert.equal(draft.sl, '46753.71');
+  assert.equal(draft.tp, '47193.71');
+  assert.equal(draft.pl, '-7.00');
+  assert.equal(draft.plCurrency, 'USD');
+  assert.equal(draft.timeSecondsPresent, true);
+  assert.deepEqual(Array.from(draft.missing), []);
+});
+
+test('leaves unrecognised fields blank instead of inventing values', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse('Symbol BTC\nType Buy', 51);
+  assert.equal(draft.pair, 'BTC');
+  assert.equal(draft.dir, 'BUY');
+  assert.equal(draft.ref, '');
+  assert.equal(draft.open, '');
+  assert.equal(draft.pl, '');
+  assert.ok(draft.missing.includes('ref'));
+  assert.ok(draft.missing.includes('open'));
+});
