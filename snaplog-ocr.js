@@ -1,0 +1,133 @@
+/* FTA SnapLog OCR engine v1 — local-only Tesseract.js 7.0.0.
+ * Images and OCR text remain in this browser. No network API or AI service is called.
+ */
+(function () {
+  'use strict';
+  var workerPromise = null;
+
+  function asset(path) {
+    return new URL(path, document.baseURI).toString();
+  }
+
+  function getWorker(onProgress) {
+    if (!window.Tesseract || typeof window.Tesseract.createWorker !== 'function') {
+      return Promise.reject(new Error('Local OCR runtime did not load. Refresh while online and try again.'));
+    }
+    if (!workerPromise) {
+      workerPromise = window.Tesseract.createWorker('eng', 1, {
+        workerPath: asset('vendor/tesseract/worker.min.js'),
+        corePath: asset('vendor/tesseract/core/'),
+        langPath: asset('vendor/tesseract/lang/'),
+        gzip: false,
+        cacheMethod: 'write',
+        logger: function (message) {
+          if (typeof onProgress === 'function' && message && typeof message.progress === 'number') {
+            onProgress(message);
+          }
+        }
+      }).catch(function (error) {
+        workerPromise = null;
+        throw error;
+      });
+    }
+    return workerPromise;
+  }
+
+  function clean(value) {
+    return String(value || '').replace(/\s+/g, ' ').replace(/^[\s:|]+|[\s|]+$/g, '').trim();
+  }
+
+  function linesOf(text) {
+    return String(text || '').replace(/\r/g, '\n').split('\n').map(clean).filter(Boolean);
+  }
+
+  function findValue(lines, labels) {
+    var re = new RegExp('^\\s*(?:' + labels.join('|') + ')\\s*(?:[:：=\\-]|\\s)\\s*(.*?)\\s*$', 'i');
+    for (var i = 0; i < lines.length; i++) {
+      var match = lines[i].match(re);
+      if (match && match[1]) return clean(match[1]);
+      if (match) {
+        for (var j = i + 1; j < Math.min(lines.length, i + 3); j++) {
+          if (lines[j]) return clean(lines[j]);
+        }
+      }
+    }
+    return '';
+  }
+
+  function numberValue(value) {
+    if (!value) return '';
+    var match = String(value).replace(/,/g, '').match(/[+-]?\d+(?:\.\d+)?/);
+    return match ? match[0] : '';
+  }
+
+  function dateValue(value) {
+    if (!value) return '';
+    var s = clean(value);
+    var m = s.match(/(\d{4})[./-](\d{1,2})[./-](\d{1,2})[ T,]+(\d{1,2}):(\d{2})(?::\d{2})?/);
+    if (m) return m[1] + '-' + String(m[2]).padStart(2, '0') + '-' +
+      String(m[3]).padStart(2, '0') + 'T' + String(m[4]).padStart(2, '0') + ':' + m[5];
+    m = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::\d{2})?/);
+    if (m) return m[3] + '-' + String(m[2]).padStart(2, '0') + '-' +
+      String(m[1]).padStart(2, '0') + 'T' + String(m[4]).padStart(2, '0') + ':' + m[5];
+    return '';
+  }
+
+  function parse(text, confidence) {
+    var lines = linesOf(text);
+    var raw = {
+      ref: findValue(lines, ['Ticket(?: number)?', 'Deal(?: number)?', 'Order(?: number)?', 'Position(?: id)?', 'Reference']),
+      pair: findValue(lines, ['Symbol', 'Instrument', 'Market']),
+      dir: findValue(lines, ['Type', 'Direction', 'Side']),
+      lots: findValue(lines, ['Volume', 'Lots?', 'Size']),
+      open: findValue(lines, ['Open price', 'Entry price', 'Price opened', 'Open']),
+      close: findValue(lines, ['Close price', 'Exit price', 'Price closed', 'Close']),
+      ot: findValue(lines, ['Open time', 'Time opened', 'Opened']),
+      ct: findValue(lines, ['Close time', 'Time closed', 'Closed']),
+      closedBy: findValue(lines, ['Closed by', 'Close reason', 'Reason']),
+      sl: findValue(lines, ['Stop loss', 'S/L', 'SL']),
+      tp: findValue(lines, ['Take profit', 'T/P', 'TP']),
+      pl: findValue(lines, ['Profit(?:/Loss)?', 'P/L', 'Result', 'Net profit']),
+      swap: findValue(lines, ['Swap']),
+      comm: findValue(lines, ['Commission', 'Comm'])
+    };
+    var draft = {
+      ref: raw.ref.replace(/[^\w#-]/g, ''),
+      pair: clean(raw.pair).toUpperCase(),
+      dir: /\bSELL\b/i.test(raw.dir) ? 'SELL' : (/\bBUY\b/i.test(raw.dir) ? 'BUY' : ''),
+      lots: numberValue(raw.lots),
+      open: numberValue(raw.open),
+      close: numberValue(raw.close),
+      ot: dateValue(raw.ot),
+      ct: dateValue(raw.ct),
+      closedBy: /\bSL\b|STOP\s*LOSS/i.test(raw.closedBy) ? 'SL' :
+        (/\bTP\b|TAKE\s*PROFIT/i.test(raw.closedBy) ? 'TP' :
+          (/\bMANUAL\b/i.test(raw.closedBy) ? 'MANUAL' : '')),
+      tp: numberValue(raw.tp),
+      sl: numberValue(raw.sl),
+      pl: numberValue(raw.pl),
+      swap: numberValue(raw.swap),
+      comm: numberValue(raw.comm),
+      tf: '',
+      confidence: Number(confidence) || 0,
+      missing: [],
+      rawText: String(text || '')
+    };
+    ['ref','pair','dir','lots','open','close','ot','ct','closedBy','tp','sl','pl'].forEach(function (key) {
+      if (!draft[key]) draft.missing.push(key);
+    });
+    return draft;
+  }
+
+  function recognize(file, onProgress) {
+    return getWorker(onProgress).then(function (worker) {
+      return worker.recognize(file);
+    }).then(function (result) {
+      var data = result && result.data ? result.data : {};
+      return { text: data.text || '', confidence: data.confidence || 0,
+        draft: parse(data.text || '', data.confidence || 0) };
+    });
+  }
+
+  window.FTA_SNAPLOG_OCR = { recognize: recognize, parse: parse };
+})();
