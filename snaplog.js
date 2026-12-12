@@ -186,6 +186,10 @@
         'Draft ' + (index + 1) + ' · ' + entry.name));
       card.appendChild(el('p', { style: 'font-size:12px;color:#93c5fd;margin:0 0 9px' },
         'OCR confidence: ' + Math.round(d.confidence) + '%. This is an overall OCR score, not proof that each field is correct.'));
+      if (d.confidence < 70) {
+        card.appendChild(el('p', { style: 'font-size:12px;color:#fbbf24;margin:0 0 9px' },
+          'Low overall OCR confidence. Compare every extracted value with the screenshot.'));
+      }
       if (d.missing.length) {
         card.appendChild(el('p', { style: 'font-size:12px;color:#fbbf24;margin:0 0 9px' },
           'Needs review — blank or unreadable: ' + d.missing.join(', ')));
@@ -275,7 +279,7 @@
   }
 
   function applyDraft(d) {
-    var required = ['ref','pair','dir','lots','open','close','ot','ct','tp','sl','closedBy','pl'];
+    var required = ['pair','dir','lots','open','close','ot','ct','tp','sl','closedBy','pl'];
     var missing = required.filter(function (key) { return !String(d[key] || '').trim(); });
     if (missing.length) {
       window.alert('This draft is missing required fields: ' + missing.join(', ') + '. Fill them in from the screenshot before continuing.');
@@ -326,7 +330,7 @@
     if (typeof window.setDir === 'function') window.setDir(String(d.dir).toUpperCase());
     if (typeof window.validate === 'function') window.validate();
     close();
-    window.alert('Draft transferred to the journal form. Check every field, especially symbol, prices, dates, fees and P/L. Nothing has been saved yet.');
+    window.alert('Draft transferred to the journal form. Check every field. If the screenshot had no ticket/deal reference, enter your own journal reference manually. Confirm dates and account currency. Nothing has been saved yet.');
   }
 
   /* Preserve broker-reported P/L for OCR drafts; ordinary manual forms retain existing calculation. */
