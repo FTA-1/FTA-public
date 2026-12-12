@@ -251,6 +251,7 @@
     ocrBusy = true;
     var thisRun = ++ocrRunId;
     ocrDrafts = [];
+    renderDrafts();
     var button = modal.querySelector('#snaplog-ocr-run');
     if (button) { button.disabled = true; button.textContent = 'Preparing local OCR…'; }
     status('Loading the local OCR engine and English language model. First use may take a little while on mobile data.');
@@ -278,12 +279,14 @@
       if (thisRun !== ocrRunId) return;
       ocrBusy = false;
       if (!modal) return;
+      renderFiles();
       if (button) { button.disabled = !selected.length; button.textContent = '↻ Read screenshots again'; }
       status(ocrDrafts.length + ' screenshot(s) processed locally. Review every field before using a draft.');
     }).catch(function (error) {
       if (thisRun !== ocrRunId) return;
       ocrBusy = false;
       if (modal) status('OCR stopped: ' + (error.message || 'unknown error'));
+      renderFiles();
       if (button) { button.disabled = !selected.length; button.textContent = 'Try local OCR again'; }
     });
   }
