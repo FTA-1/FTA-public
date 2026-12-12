@@ -70,6 +70,13 @@
     m = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::\d{2})?/);
     if (m) return m[3] + '-' + String(m[2]).padStart(2, '0') + '-' +
       String(m[1]).padStart(2, '0') + 'T' + String(m[4]).padStart(2, '0') + ':' + m[5];
+    var months = {jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
+    m = s.match(/(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::\d{2})?/i);
+    if (m) return m[3] + '-' + months[m[2].slice(0,3).toLowerCase()] + '-' +
+      String(m[1]).padStart(2, '0') + 'T' + String(m[4]).padStart(2, '0') + ':' + m[5];
+    m = s.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::\d{2})?/i);
+    if (m) return m[3] + '-' + months[m[1].slice(0,3).toLowerCase()] + '-' +
+      String(m[2]).padStart(2, '0') + 'T' + String(m[4]).padStart(2, '0') + ':' + m[5];
     return '';
   }
 
@@ -80,8 +87,8 @@
       pair: findValue(lines, ['Symbol', 'Instrument', 'Market']),
       dir: findValue(lines, ['Type', 'Direction', 'Side']),
       lots: findValue(lines, ['Volume', 'Lots?', 'Size']),
-      open: findValue(lines, ['Open price', 'Entry price', 'Price opened', 'Open']),
-      close: findValue(lines, ['Close price', 'Exit price', 'Price closed', 'Close']),
+      open: findValue(lines, ['Open price', 'Entry price', 'Price opened']),
+      close: findValue(lines, ['Close price', 'Exit price', 'Price closed']),
       ot: findValue(lines, ['Open time', 'Time opened', 'Opened']),
       ct: findValue(lines, ['Close time', 'Time closed', 'Closed']),
       closedBy: findValue(lines, ['Closed by', 'Close reason', 'Reason']),
