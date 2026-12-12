@@ -64,3 +64,15 @@ test('preserves broker symbol suffixes and detects non-USD P/L currency', () => 
   assert.equal(draft.pl, '+12.50');
   assert.equal(draft.plCurrency, 'ZAR');
 });
+
+
+test('reads values placed on the line below their labels', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(
+    'Symbol\nBTC\nType\nSell\nProfit\n-4.25 USD\nStop loss\n101.50', 82
+  );
+  assert.equal(draft.pair, 'BTC');
+  assert.equal(draft.dir, 'SELL');
+  assert.equal(draft.pl, '-4.25');
+  assert.equal(draft.plCurrency, 'USD');
+  assert.equal(draft.sl, '101.50');
+});
