@@ -1,0 +1,112 @@
+name: Vendor local SnapLog OCR assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_branch:
+        description: "Existing branch to receive the pinned local OCR assets"
+        required: true
+        default: "feature/fta-snaplog-v1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snaplog-ocr-vendor-${{ inputs.target_branch }}
+  cancel-in-progress: false
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out target branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_branch }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Download pinned npm packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/fta-ocr/tesseract /tmp/fta-ocr/core
+          cd /tmp/fta-ocr
+          TESSERACT_TGZ="$(npm pack tesseract.js@7.0.0 --silent)"
+          CORE_TGZ="$(npm pack tesseract.js-core@7.0.0 --silent)"
+          tar -xzf "$TESSERACT_TGZ" -C /tmp/fta-ocr/tesseract --strip-components=1
+          tar -xzf "$CORE_TGZ" -C /tmp/fta-ocr/core --strip-components=1
+          test -s /tmp/fta-ocr/tesseract/dist/tesseract.min.js
+          test -s /tmp/fta-ocr/tesseract/dist/worker.min.js
+          CORE_COUNT="$(find /tmp/fta-ocr/core -maxdepth 1 -type f -name 'tesseract-core*.wasm.js' | wc -l)"
+          if [ "$CORE_COUNT" -ne 6 ]; then
+            echo "Expected all six Tesseract.js Core 7.0.0 wasm.js variants; found $CORE_COUNT files."
+            exit 1
+          fi
+
+      - name: Vendor assets and English language model
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="vendor/tesseract"
+          mkdir -p "$DEST/core" "$DEST/lang"
+          cp /tmp/fta-ocr/tesseract/dist/tesseract.min.js "$DEST/"
+          cp /tmp/fta-ocr/tesseract/dist/worker.min.js "$DEST/"
+          cp /tmp/fta-ocr/tesseract/LICENSE.md "$DEST/LICENSE-tesseract.js"
+          cp /tmp/fta-ocr/core/tesseract-core*.wasm.js "$DEST/core/"
+          cp /tmp/fta-ocr/core/LICENSE "$DEST/LICENSE-tesseract.js-core"
+          curl --fail --location --retry 3 \
+            "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/eng.traineddata" \
+            --output "$DEST/lang/eng.traineddata"
+          curl --fail --location --retry 3 \
+            "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/LICENSE" \
+            --output "$DEST/LICENSE-tessdata_fast"
+          test "$(wc -c < "$DEST/lang/eng.traineddata")" -gt 1000000
+          for variant in tesseract-core.wasm.js tesseract-core-lstm.wasm.js tesseract-core-simd.wasm.js tesseract-core-simd-lstm.wasm.js tesseract-core-relaxedsimd.wasm.js tesseract-core-relaxedsimd-lstm.wasm.js; do
+            test -s "$DEST/core/$variant"
+          done
+          cat > "$DEST/README.txt" <<'EOF'
+FTA SnapLog local OCR vendor assets
+
+Runtime: Tesseract.js 7.0.0 (Apache-2.0)
+Core: tesseract.js-core 7.0.0 (Apache-2.0)
+English model: tesseract-ocr/tessdata_fast at commit
+87416418657359cb625c412a48b6e1d6d41c29bd (Apache-2.0)
+
+The six core .wasm.js variants are the files selected by the v7 browser
+worker's feature detection. They are kept same-origin for offline-capable use.
+Do not replace them with an unpinned CDN dependency.
+Update only through the reviewed vendor workflow.
+EOF
+
+      - name: Verify asset manifest and sizes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s vendor/tesseract/tesseract.min.js
+          test -s vendor/tesseract/worker.min.js
+          test -s vendor/tesseract/lang/eng.traineddata
+          test "$(find vendor/tesseract/core -maxdepth 1 -type f -name '*.wasm.js' | wc -l)" -eq 6
+          echo "Vendor payload:"
+          du -sh vendor/tesseract
+          find vendor/tesseract -maxdepth 2 -type f -printf '%P %s bytes\\n' | sort
+
+      - name: Commit assets to target branch
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vendor/tesseract
+          if git diff --cached --quiet; then
+            echo "No vendor asset changes."
+            exit 0
+          fi
+          git commit -m "Vendor pinned Tesseract.js 7.0.0 assets for SnapLog"
+          git push origin "HEAD:$TARGET_BRANCH"
