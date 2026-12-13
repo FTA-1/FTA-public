@@ -30,5 +30,12 @@ self.addEventListener('fetch',function(e){
     }));
     return;
   }
+  if(url.origin===self.location.origin && /\\.(js|css|png|jpg|jpeg|svg|ico|woff2?|webmanifest)$/.test(url.pathname)){
+    e.respondWith(fetch(req).then(function(res){
+      if(res.ok){var copy=res.clone();caches.open(CACHE).then(function(cache){cache.put(req,copy);});}
+      return res;
+    }).catch(function(){return caches.match(req);}));
+    return;
+  }
   e.respondWith(fetch(req));
 });
