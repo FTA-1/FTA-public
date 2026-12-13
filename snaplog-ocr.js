@@ -114,12 +114,12 @@
 
     /* Broker summary rows often contain "Buy 0.05 at ..." without field labels. */
     if (!raw.ref) {
-      var refLine = lines.find(function (line) { return /^#\\s*\\d{5,}$/.test(line); });
-      if (refLine) raw.ref = refLine.replace(/^#\\s*/, '');
+      var refLine = lines.find(function (line) { return /^#\s*\d{5,}$/.test(line); });
+      if (refLine) raw.ref = refLine.replace(/^#\s*/, '');
     }
     if (!raw.dir || !raw.lots) {
       for (var i = 0; i < lines.length; i++) {
-        var summary = lines[i].match(/^\\s*(BUY|SELL)\\s+([0-9][0-9.,]*)\\s+AT\\b/i);
+        var summary = lines[i].match(/^\s*(BUY|SELL)\s+([0-9][0-9.,]*)\s+AT\b/i);
         if (summary) {
           if (!raw.dir) raw.dir = summary[1];
           if (!raw.lots) raw.lots = summary[2];
@@ -131,8 +131,8 @@
        Do not use Swap or Commission rows as the trade result. */
     if (!raw.pl) {
       for (var p = 0; p < lines.length; p++) {
-        if (/^\\s*(?:swap|commission|comm)\\b/i.test(lines[p])) continue;
-        if (/[+-]\\s*[0-9][0-9.,]*\\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\\b/i.test(lines[p])) {
+        if (/^\s*(?:swap|commission|comm)\b/i.test(lines[p])) continue;
+        if (/[+-]\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i.test(lines[p])) {
           raw.pl = lines[p];
           break;
         }
