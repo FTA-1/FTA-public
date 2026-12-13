@@ -59,7 +59,7 @@ test('preserves broker symbol suffixes and detects non-USD P/L currency', () => 
   const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(
     'Symbol BTCm\nType Sell\nProfit +12.50 ZAR', 88
   );
-  assert.equal(draft.pair, 'BTCM');
+  assert.equal(draft.pair, 'BTCm');
   assert.equal(draft.dir, 'SELL');
   assert.equal(draft.pl, '12.50');
   assert.equal(draft.plCurrency, 'ZAR');
@@ -84,4 +84,43 @@ test('normalises comma-decimal values without losing the negative sign', () => {
   );
   assert.equal(draft.pl, '-1234.56');
   assert.equal(draft.plCurrency, 'EUR');
+});
+
+test('extracts ticket, direction, volume and signed P/L from an unlabeled broker summary row', () => {
+  const text = [
+    '00:24 HBG #',
+    '#646004955',
+    '@ src te x -7.00 USD',
+    'Buy 0.05 at 46893.79 46753.71',
+    'Open Price 46893.79',
+    'Close Price 46753.71',
+    'Open time 8 Dec 2026 04:52:44',
+    'Close time 8 Dec 2026 05:00:13',
+    'Closed by Stop Loss)',
+    'Swap 0.00 USD',
+    'Commission 0.00 USD',
+    'Stop Loss 46,753.71',
+    'Take Profit 47,193.71'
+  ].join('\\n');
+
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(text, 86);
+  assert.equal(draft.ref, '646004955');
+  assert.equal(draft.pair, '');
+  assert.equal(draft.dir, 'BUY');
+  assert.equal(draft.lots, '0.05');
+  assert.equal(draft.pl, '-7.00');
+  assert.equal(draft.plCurrency, 'USD');
+  assert.equal(draft.open, '46893.79');
+  assert.equal(draft.close, '46753.71');
+  assert.equal(draft.ot, '2026-12-08T04:52');
+  assert.equal(draft.ct, '2026-12-08T05:00');
+  assert.equal(draft.closedBy, 'SL');
+  assert.equal(draft.sl, '46753.71');
+  assert.equal(draft.tp, '47193.71');
+  assert.ok(draft.missing.includes('pair'));
+});
+
+test('preserves the exact case of a broker symbol', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse('Symbol BTCm', 90);
+  assert.equal(draft.pair, 'BTCm');
 });
