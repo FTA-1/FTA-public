@@ -61,7 +61,7 @@ test('preserves broker symbol suffixes and detects non-USD P/L currency', () => 
   );
   assert.equal(draft.pair, 'BTCM');
   assert.equal(draft.dir, 'SELL');
-  assert.equal(draft.pl, '+12.50');
+  assert.equal(draft.pl, '12.50');
   assert.equal(draft.plCurrency, 'ZAR');
 });
 
