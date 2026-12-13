@@ -6,7 +6,7 @@ on:
       target_branch:
         description: "Existing branch to receive the pinned local OCR assets"
         required: true
-        default: "feature/fta-snaplog-v1"
+        default: "main"
 
 permissions:
   contents: write
