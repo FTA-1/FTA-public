@@ -111,10 +111,37 @@
       swap: findValue(lines, ['Swap']),
       comm: findValue(lines, ['Commission', 'Comm'])
     };
+
+    /* Broker summary rows often contain "Buy 0.05 at ..." without field labels. */
+    if (!raw.ref) {
+      var refLine = lines.find(function (line) { return /^#\\s*\\d{5,}$/.test(line); });
+      if (refLine) raw.ref = refLine.replace(/^#\\s*/, '');
+    }
+    if (!raw.dir || !raw.lots) {
+      for (var i = 0; i < lines.length; i++) {
+        var summary = lines[i].match(/^\\s*(BUY|SELL)\\s+([0-9][0-9.,]*)\\s+AT\\b/i);
+        if (summary) {
+          if (!raw.dir) raw.dir = summary[1];
+          if (!raw.lots) raw.lots = summary[2];
+          break;
+        }
+      }
+    }
+    /* If the P/L label was missed, accept a signed currency amount on a non-fee row.
+       Do not use Swap or Commission rows as the trade result. */
+    if (!raw.pl) {
+      for (var p = 0; p < lines.length; p++) {
+        if (/^\\s*(?:swap|commission|comm)\\b/i.test(lines[p])) continue;
+        if (/[+-]\\s*[0-9][0-9.,]*\\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\\b/i.test(lines[p])) {
+          raw.pl = lines[p];
+          break;
+        }
+      }
+    }
     var currencyMatch = raw.pl.match(/[+-]?\s*[\d.,]+\s*([A-Z]{3,5})\b/i);
     var draft = {
       ref: raw.ref.replace(/[^\w#-]/g, ''),
-      pair: clean(raw.pair).toUpperCase(),
+      pair: clean(raw.pair),
       dir: /\bSELL\b/i.test(raw.dir) ? 'SELL' : (/\bBUY\b/i.test(raw.dir) ? 'BUY' : ''),
       lots: numberValue(raw.lots),
       open: numberValue(raw.open),
