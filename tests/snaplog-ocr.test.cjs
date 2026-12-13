@@ -1,0 +1,126 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const source = fs.readFileSync('snaplog-ocr.js', 'utf8');
+const sandbox = { window: {}, document: { baseURI: 'https://example.test/FTA-public/' }, URL, Promise };
+vm.runInNewContext(source, sandbox);
+
+test('parses the supplied Exness-style closed trade without changing the symbol', () => {
+  const text = [
+    'Ticket 646004955',
+    'Symbol BTC',
+    'Type Buy',
+    'Volume 0.05',
+    'Open price 46893.79',
+    'Close price 46753.71',
+    'Open time 8 Dec 2026 04:52:44',
+    'Close time 8 Dec 2026 05:00:13',
+    'Closed by Stop Loss',
+    'SL 46753.71',
+    'TP 47193.71',
+    'Profit -7.00 USD',
+    'Swap 0.00 USD',
+    'Commission 0.00 USD'
+  ].join('\n');
+
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(text, 94);
+  assert.equal(draft.ref, '646004955');
+  assert.equal(draft.pair, 'BTC');
+  assert.equal(draft.dir, 'BUY');
+  assert.equal(draft.lots, '0.05');
+  assert.equal(draft.open, '46893.79');
+  assert.equal(draft.close, '46753.71');
+  assert.equal(draft.ot, '2026-12-08T04:52');
+  assert.equal(draft.ct, '2026-12-08T05:00');
+  assert.equal(draft.closedBy, 'SL');
+  assert.equal(draft.sl, '46753.71');
+  assert.equal(draft.tp, '47193.71');
+  assert.equal(draft.pl, '-7.00');
+  assert.equal(draft.plCurrency, 'USD');
+  assert.equal(draft.timeSecondsPresent, true);
+  assert.deepEqual(Array.from(draft.missing), []);
+});
+
+test('leaves unrecognised fields blank instead of inventing values', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse('Symbol BTC\nType Buy', 51);
+  assert.equal(draft.pair, 'BTC');
+  assert.equal(draft.dir, 'BUY');
+  assert.equal(draft.ref, '');
+  assert.equal(draft.open, '');
+  assert.equal(draft.pl, '');
+  assert.ok(draft.missing.includes('ref'));
+  assert.ok(draft.missing.includes('open'));
+});
+
+
+test('preserves broker symbol suffixes and detects non-USD P/L currency', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(
+    'Symbol BTCm\nType Sell\nProfit +12.50 ZAR', 88
+  );
+  assert.equal(draft.pair, 'BTCm');
+  assert.equal(draft.dir, 'SELL');
+  assert.equal(draft.pl, '12.50');
+  assert.equal(draft.plCurrency, 'ZAR');
+});
+
+
+test('reads values placed on the line below their labels', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(
+    'Symbol\nBTC\nType\nSell\nProfit\n-4.25 USD\nStop loss\n101.50', 82
+  );
+  assert.equal(draft.pair, 'BTC');
+  assert.equal(draft.dir, 'SELL');
+  assert.equal(draft.pl, '-4.25');
+  assert.equal(draft.plCurrency, 'USD');
+  assert.equal(draft.sl, '101.50');
+});
+
+
+test('normalises comma-decimal values without losing the negative sign', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(
+    'Symbol EURUSD\nType Buy\nProfit -1.234,56 EUR', 90
+  );
+  assert.equal(draft.pl, '-1234.56');
+  assert.equal(draft.plCurrency, 'EUR');
+});
+
+test('extracts ticket, direction, volume and signed P/L from an unlabeled broker summary row', () => {
+  const text = [
+    '00:24 HBG #',
+    '#646004955',
+    '@ src te x -7.00 USD',
+    'Buy 0.05 at 46893.79 46753.71',
+    'Open Price 46893.79',
+    'Close Price 46753.71',
+    'Open time 8 Dec 2026 04:52:44',
+    'Close time 8 Dec 2026 05:00:13',
+    'Closed by Stop Loss)',
+    'Swap 0.00 USD',
+    'Commission 0.00 USD',
+    'Stop Loss 46,753.71',
+    'Take Profit 47,193.71'
+  ].join('\\n');
+
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(text, 86);
+  assert.equal(draft.ref, '646004955');
+  assert.equal(draft.pair, '');
+  assert.equal(draft.dir, 'BUY');
+  assert.equal(draft.lots, '0.05');
+  assert.equal(draft.pl, '-7.00');
+  assert.equal(draft.plCurrency, 'USD');
+  assert.equal(draft.open, '46893.79');
+  assert.equal(draft.close, '46753.71');
+  assert.equal(draft.ot, '2026-12-08T04:52');
+  assert.equal(draft.ct, '2026-12-08T05:00');
+  assert.equal(draft.closedBy, 'SL');
+  assert.equal(draft.sl, '46753.71');
+  assert.equal(draft.tp, '47193.71');
+  assert.ok(draft.missing.includes('pair'));
+});
+
+test('preserves the exact case of a broker symbol', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse('Symbol BTCm', 90);
+  assert.equal(draft.pair, 'BTCm');
+});
