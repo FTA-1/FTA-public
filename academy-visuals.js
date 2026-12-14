@@ -161,6 +161,42 @@ function insertCandleLessonVisuals(host){
  return inserted;
 }
 
+
+function supportResistanceLessonArt(kind){
+ const g='#43c59e',r='#e28b78',y='#f4c76b',b='#7ba7ff',w='#f2f5f9',m='#aab9c5';
+ const base='<svg viewBox="0 0 360 190" role="img" aria-label="Support and resistance educational chart"><path d="M18 166H342" stroke="#52677c"/><path d="M18 24V166" stroke="#52677c"/>';
+ const candle=(x,top,bottom,wickTop,wickBottom,color,width=12)=>'<line x1="'+x+'" y1="'+wickTop+'" x2="'+x+'" y2="'+wickBottom+'" stroke="'+color+'" stroke-width="2"/><rect x="'+(x-width/2)+'" y="'+top+'" width="'+width+'" height="'+Math.max(4,bottom-top)+'" rx="1" fill="'+color+'"/>';
+ let s=base;
+ if(kind==='zones'){
+  s+='<rect x="18" y="42" width="324" height="22" fill="'+r+'" opacity=".18" stroke="'+r+'"/><rect x="18" y="122" width="324" height="24" fill="'+g+'" opacity=".18" stroke="'+g+'"/>';
+  [[38,82,96,72,108],[70,95,110,84,120],[102,105,118,92,130],[134,78,98,65,112],[166,65,82,52,96],[198,88,105,75,118],[230,110,126,98,140],[262,94,112,82,125],[294,76,96,62,108],[326,98,115,86,130]].forEach((v,i)=>s+=candle(...v,i%3===0?g:r));
+  s+='<text x="24" y="36" fill="'+r+'" font-size="10" font-weight="700">RESISTANCE ZONE</text><text x="24" y="116" fill="'+g+'" font-size="10" font-weight="700">SUPPORT ZONE</text><text x="180" y="181" fill="'+m+'" text-anchor="middle" font-size="9">Zones cover the turning wicks and bodies — not single-price lines</text>';
+ }else if(kind==='flip'){
+  s+='<rect x="18" y="74" width="324" height="22" fill="'+r+'" opacity=".18" stroke="'+y+'" stroke-dasharray="4 3"/>';
+  [[35,126,145,116,156],[70,110,130,98,142],[105,82,108,70,120],[140,52,78,42,90],[175,34,58,24,70],[210,42,70,32,82],[245,78,98,66,110],[280,88,108,76,120],[315,58,82,46,94]].forEach((v,i)=>s+=candle(...v,i<5?g:r));
+  s+='<path d="M140 120L175 64L210 112L245 118" stroke="'+b+'" stroke-width="2" fill="none" stroke-dasharray="4 3"/><text x="24" y="67" fill="'+y+'" font-size="10">OLD RESISTANCE → NEW SUPPORT</text><text x="178" y="18" fill="'+g+'" font-size="10">Breakout close</text><text x="248" y="139" fill="'+b+'" font-size="10">Retest holds</text><text x="180" y="181" fill="'+m+'" text-anchor="middle" font-size="9">Illustrative role flip: close above, return to test, then hold</text>';
+ }else if(kind==='authority'){
+  s+='<rect x="20" y="28" width="320" height="28" rx="5" fill="'+y+'" opacity=".18" stroke="'+y+'"/><rect x="20" y="72" width="320" height="28" rx="5" fill="'+b+'" opacity=".18" stroke="'+b+'"/><rect x="20" y="116" width="320" height="28" rx="5" fill="'+g+'" opacity=".18" stroke="'+g+'"/><text x="32" y="46" fill="'+y+'" font-size="12" font-weight="700">WEEKLY • broader context</text><text x="32" y="90" fill="'+b+'" font-size="12" font-weight="700">DAILY • higher than H1</text><text x="32" y="134" fill="'+g+'" font-size="12" font-weight="700">H1 • more local detail</text><text x="180" y="164" fill="'+w+'" text-anchor="middle" font-size="10">Compare freshness and number of prior tests</text><text x="180" y="181" fill="'+m+'" text-anchor="middle" font-size="9">Conceptual hierarchy — not a measured price scale</text>';
+ }else if(kind==='plan'){
+  s+='<rect x="18" y="105" width="324" height="24" fill="'+g+'" opacity=".18" stroke="'+g+'"/><rect x="18" y="35" width="324" height="22" fill="'+r+'" opacity=".18" stroke="'+r+'"/>';
+  [[35,90,106,82,116],[68,84,100,74,110],[101,95,110,86,120],[134,76,96,66,106],[167,65,84,56,96],[200,82,98,72,108],[233,72,90,62,100],[266,61,80,50,90],[299,49,66,40,78],[330,42,58,32,70]].forEach((v,i)=>s+=candle(...v,i<3?r:g));
+  s+='<path d="M116 100H244" stroke="'+b+'" stroke-width="2" stroke-dasharray="4 3"/><path d="M116 100V129" stroke="'+b+'" stroke-width="1.5"/><path d="M116 137V151" stroke="'+r+'" stroke-width="2"/><path d="M244 100V57" stroke="'+y+'" stroke-width="2"/><text x="120" y="94" fill="'+b+'" font-size="10">ENTRY AREA</text><text x="120" y="163" fill="'+r+'" font-size="10">STOP / INVALIDATION beyond zone</text><text x="248" y="50" fill="'+y+'" font-size="10">TARGET: next wall</text><text x="24" y="99" fill="'+g+'" font-size="9">SUPPORT</text><text x="24" y="29" fill="'+r+'" font-size="9">OPPOSING RESISTANCE</text>';
+ }
+ return s+'</svg>';
+}
+function insertSupportResistanceLessonVisuals(host){
+ const plans=[
+  {match:/THE CORNERSTONE/i,title:'Support and resistance are zones',caption:'Mark repeated swing turns as areas spanning the relevant wick and body extremes. Support is an area where buying previously overcame selling; resistance is where selling previously overcame buying.',kind:'zones'},
+  {match:/FLIPS AND RE-TESTS/i,title:'Resistance flips into support',caption:'A role flip needs a decisive close beyond the old resistance area. Price then returns to test it from above; a hold supports the role-flip idea, while a move back through the whole zone invalidates it.',kind:'flip'},
+  {match:/AUTHORITY: NOT ALL LEVELS ARE EQUAL/i,title:'Compare timeframe and freshness',caption:'Use higher timeframes for broader context: weekly levels generally carry more context than daily, and daily more than H1. Freshness and prior tests still matter; hierarchy is not a guarantee.',kind:'authority'},
+  {match:/USING WALLS IN YOUR PLAN/i,title:'Entry, invalidation and target',caption:'Plan the entry around the zone, put invalidation beyond the far edge with room for price noise, and assess the next opposing zone as a possible target. Check risk and reward before entry.',kind:'plan'}
+ ];
+ if(!document.getElementById('fta-sr-lesson-css')){const st=document.createElement('style');st.id='fta-sr-lesson-css';st.textContent='.fta-sr-lesson-visual{margin:14px 0 20px;padding:13px;border:1px solid var(--line,#33415a);border-radius:13px;background:#172638;color:#f2f5f9}.fta-sr-lesson-visual h4{font-size:14px;margin:0 0 8px;color:#f4c76b}.fta-sr-lesson-visual svg{display:block;width:100%;height:auto;background:#101c2b;border-radius:9px}.fta-sr-lesson-visual p{font-size:12px;line-height:1.5;color:#dbe4f0;margin:8px 0 0}';document.head.appendChild(st)}
+ let count=0;const headings=Array.from(host.querySelectorAll('h3'));
+ plans.forEach(plan=>{const heading=headings.find(h=>plan.match.test(h.textContent||''));if(!heading)return;const card=document.createElement('section');card.className='fta-sr-lesson-visual';const h=document.createElement('h4');h.textContent=plan.title;const art=document.createElement('div');art.innerHTML=supportResistanceLessonArt(plan.kind);const p=document.createElement('p');p.textContent=plan.caption;card.append(h,art,p);let next=heading.nextElementSibling;while(next&&next.tagName!=='H3')next=next.nextElementSibling;host.insertBefore(card,next||null);count++});
+ return count;
+}
+
 function sectionType(text){
  const value=String(text||'').toLowerCase();
  for(const [key,re] of rules){if(re.test(value))return key}
@@ -175,6 +211,7 @@ function mount(id){
   const st=document.createElement('style');st.id='fta-academy-visual-css';st.textContent=css;document.head.appendChild(st);
  }
  if(Number(id)===14 && insertCandleLessonVisuals(host)>0)return;
+ if(Number(id)===15 && insertSupportResistanceLessonVisuals(host)>0)return;
 
  // Build real lesson sections from the rendered H3 + following content.
  const children=Array.from(host.children);
