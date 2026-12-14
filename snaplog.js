@@ -34,6 +34,9 @@
   function close() {
     ocrRunId++;
     ocrBusy = false;
+    if (window.FTA_SNAPLOG_OCR && typeof window.FTA_SNAPLOG_OCR.releaseWorker === 'function') {
+      window.FTA_SNAPLOG_OCR.releaseWorker();
+    }
     clearSelection();
     if (modal) modal.remove();
     modal = null;
