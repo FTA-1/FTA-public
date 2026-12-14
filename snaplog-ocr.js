@@ -209,6 +209,17 @@
     return draft;
   }
 
+  function releaseWorker() {
+    var current = workerPromise;
+    workerPromise = null;
+    if (!current) return Promise.resolve();
+    return current.then(function (worker) {
+      return worker.terminate();
+    }).catch(function () {
+      // Closing SnapLog should remain safe even if OCR was interrupted.
+    });
+  }
+
   function recognize(file, onProgress) {
     return getWorker(onProgress).then(function (worker) {
       return worker.recognize(file);
@@ -225,6 +236,7 @@
   window.FTA_SNAPLOG_OCR = {
     recognize: recognize,
     parse: parse,
-    requestDownloadConsent: requestDownloadConsent
+    requestDownloadConsent: requestDownloadConsent,
+    releaseWorker: releaseWorker
   };
 })();
