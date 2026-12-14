@@ -128,6 +128,7 @@ function makeCandleLessonCard(title,caption,kind){
 }
 function insertCandleLessonVisuals(host){
  if(!document.getElementById('fta-candle-lesson-css')){const st=document.createElement('style');st.id='fta-candle-lesson-css';st.textContent=candleLessonCss;document.head.appendChild(st)}
+ let inserted=0;
  const plans=[
   {match:/VOCABULARY OF CANDLES/i,cards:[
    ['Candle anatomy: OHLC','The wick extremes mark High and Low. The body runs between Open and Close. This example is bullish because Close is above Open.','anatomy'],
@@ -155,7 +156,9 @@ function insertCandleLessonVisuals(host){
   const frag=document.createDocumentFragment();
   plan.cards.forEach(c=>frag.appendChild(makeCandleLessonCard(c[0],c[1],c[2])));
   host.insertBefore(frag,before||null);
+  inserted+=plan.cards.length;
  });
+ return inserted;
 }
 
 function sectionType(text){
@@ -171,7 +174,7 @@ function mount(id){
  if(!document.getElementById('fta-academy-visual-css')){
   const st=document.createElement('style');st.id='fta-academy-visual-css';st.textContent=css;document.head.appendChild(st);
  }
- if(Number(id)===14){insertCandleLessonVisuals(host);return;}
+ if(Number(id)===14 && insertCandleLessonVisuals(host)>0)return;
 
  // Build real lesson sections from the rendered H3 + following content.
  const children=Array.from(host.children);
