@@ -114,7 +114,7 @@
       'Select closed-trade screenshots from any broker or trading platform. Multiple images can be selected in one batch.');
     var privacy = el('div', {
       style: 'padding:10px;border:1px solid #2f855a;background:#102a22;border-radius:8px;color:#b7f7d0;font-size:13px;line-height:1.45;margin-bottom:12px'
-    }, 'Privacy: OCR runs on this device using FTA-hosted, open-source files. Your screenshots and extracted text are not uploaded or sent to an AI service. First use needs the OCR files to load; after they are cached, OCR can work offline.');
+    }, 'Privacy: OCR runs on this device using FTA-hosted, open-source files. Before the first OCR download, SnapLog asks permission and discloses that up to about 9 MB may be downloaded (less if files are already cached). Files are cached for offline reuse. Your screenshots and extracted text are not uploaded or sent to an AI service.');
     var picker = el('input', {
       id: 'snaplog-file-input',
       type: 'file',
@@ -246,6 +246,14 @@
     if (ocrBusy || !selected.length) return;
     if (!window.FTA_SNAPLOG_OCR || typeof window.FTA_SNAPLOG_OCR.recognize !== 'function') {
       status('OCR engine is unavailable. Refresh the app while online and try again.');
+      return;
+    }
+    if (typeof window.FTA_SNAPLOG_OCR.requestDownloadConsent !== 'function') {
+      status('OCR download consent is unavailable. Refresh the app and try again.');
+      return;
+    }
+    if (!window.FTA_SNAPLOG_OCR.requestDownloadConsent()) {
+      status('OCR cancelled. No OCR files were downloaded. You can try again whenever you are ready.');
       return;
     }
     ocrBusy = true;
