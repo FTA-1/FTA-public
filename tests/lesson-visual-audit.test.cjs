@@ -7,8 +7,8 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 
-function extractObject(source, declaration) {
-  const marker = source.indexOf(declaration);
+function extractObject(source, declaration, from = 0) {
+  const marker = source.indexOf(declaration, from);
   assert.notEqual(marker, -1, declaration + ' declaration must exist');
   const start = source.indexOf('{', marker);
   assert.notEqual(start, -1, declaration + ' object must start');
@@ -42,20 +42,35 @@ function extractObject(source, declaration) {
     if (ch === '{') depth++;
     if (ch === '}') {
       depth--;
-      if (depth === 0) return source.slice(start, i + 1);
+      if (depth === 0) return { literal: source.slice(start, i + 1), end: i + 1 };
     }
   }
   throw new Error('Unclosed object for ' + declaration);
 }
 
-function loadLiteral(source, declaration) {
-  return vm.runInNewContext('(' + extractObject(source, declaration) + ')');
+function loadLiteral(source, declaration, from = 0) {
+  const found = extractObject(source, declaration, from);
+  return { value: vm.runInNewContext('(' + found.literal + ')'), end: found.end };
+}
+
+function loadFullContent(source) {
+  const initial = loadLiteral(source, 'const CONTENT=');
+  const content = initial.value;
+  let cursor = initial.end;
+  while (true) {
+    const marker = source.indexOf('Object.assign(CONTENT,', cursor);
+    if (marker === -1) break;
+    const assignment = extractObject(source, 'Object.assign(CONTENT,', marker);
+    Object.assign(content, vm.runInNewContext('(' + assignment.literal + ')'));
+    cursor = assignment.end;
+  }
+  return content;
 }
 
 test('the live Academy curriculum contains all 66 lessons across six categories', () => {
   const source = read('index.html');
-  const categories = loadLiteral(source, 'const T=');
-  const content = loadLiteral(source, 'const CONTENT=');
+  const categories = loadLiteral(source, 'const T=').value;
+  const content = loadFullContent(source);
   const records = Object.values(categories).flat();
   const ids = records.map((item) => Number(item[0])).sort((a, b) => a - b);
 
@@ -83,7 +98,7 @@ test('the live Academy curriculum contains all 66 lessons across six categories'
 test('every lesson has a generated visual path and Lesson 14 has matching dedicated sections', () => {
   const index = read('index.html');
   const visuals = read('academy-visuals.js');
-  const categories = loadLiteral(index, 'const T=');
+  const categories = loadLiteral(index, 'const T=').value;
   const records = Object.values(categories).flat();
 
   assert.equal(records.length, 66);
@@ -95,7 +110,7 @@ test('every lesson has a generated visual path and Lesson 14 has matching dedica
   assert.match(visuals, /window\.openLesson=wrapped/,
     'visual mounting must run after a lesson is opened');
 
-  const content = loadLiteral(index, 'const CONTENT=');
+  const content = loadFullContent(index);
   const lesson14Headings = content[14].body.map((section) => section.h || '').join(' ');
   for (const heading of [
     'VOCABULARY OF CANDLES',
@@ -131,6 +146,8 @@ test('SnapLog asks permission and discloses the OCR download before loading OCR 
   assert.doesNotMatch(index, /<script[^>]+vendor\/tesseract\/tesseract\.min\.js/,
     'OCR runtime must not load with the main app shell');
   assert.match(snaplog, /requestDownloadConsent\(\)/);
+  assert.match(ocr, /function releaseWorker\(\)/);
+  assert.match(snaplog, /FTA_SNAPLOG_OCR\.releaseWorker\(\)/);
   assert.match(ocr, /window\.confirm/);
   assert.match(ocr, /up to about 9 MB/);
   assert.match(sw, /fta-v7/);
