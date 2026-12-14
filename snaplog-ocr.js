@@ -6,33 +6,73 @@
   'use strict';
 
   var workerPromise = null;
+  var runtimePromise = null;
   var progressCallback = null;
+  var CONSENT_KEY = 'fta_snaplog_ocr_download_consent_v1';
 
   function asset(path) {
     return new URL(path, document.baseURI).toString();
   }
 
-  function getWorker(onProgress) {
-    progressCallback = typeof onProgress === 'function' ? onProgress : null;
-    if (!window.Tesseract || typeof window.Tesseract.createWorker !== 'function') {
-      return Promise.reject(new Error('Local OCR runtime did not load. Refresh while online and try again.'));
+  function loadRuntime() {
+    if (window.Tesseract && typeof window.Tesseract.createWorker === 'function') {
+      return Promise.resolve();
     }
-    if (!workerPromise) {
-      workerPromise = window.Tesseract.createWorker('eng', 1, {
-        workerPath: asset('vendor/tesseract/worker.min.js'),
-        corePath: asset('vendor/tesseract/core/'),
-        langPath: asset('vendor/tesseract/lang/'),
-        gzip: false,
-        cacheMethod: 'write',
-        logger: function (message) {
-          if (typeof progressCallback === 'function' && message) progressCallback(message);
-        }
+    if (!runtimePromise) {
+      runtimePromise = new Promise(function (resolve, reject) {
+        var script = document.createElement('script');
+        script.async = true;
+        script.src = asset('vendor/tesseract/tesseract.min.js');
+        script.onload = function () {
+          if (window.Tesseract && typeof window.Tesseract.createWorker === 'function') resolve();
+          else reject(new Error('Local OCR runtime did not initialize.'));
+        };
+        script.onerror = function () {
+          runtimePromise = null;
+          reject(new Error('Local OCR runtime could not be downloaded. Connect to the internet and retry.'));
+        };
+        document.head.appendChild(script);
       }).catch(function (error) {
-        workerPromise = null;
+        runtimePromise = null;
         throw error;
       });
     }
-    return workerPromise;
+    return runtimePromise;
+  }
+
+  function requestDownloadConsent() {
+    try {
+      if (window.localStorage.getItem(CONSENT_KEY) === 'accepted') return true;
+    } catch (_) {}
+    var accepted = window.confirm(
+      'Before the first OCR run, SnapLog may download up to about 9 MB of local OCR files (less if already cached). The files are hosted by Forex Trading Academy and cached for offline reuse. Your screenshots and extracted text stay on this device and are not uploaded. Continue?'
+    );
+    if (accepted) {
+      try { window.localStorage.setItem(CONSENT_KEY, 'accepted'); } catch (_) {}
+    }
+    return accepted;
+  }
+
+  function getWorker(onProgress) {
+    progressCallback = typeof onProgress === 'function' ? onProgress : null;
+    return loadRuntime().then(function () {
+      if (!workerPromise) {
+        workerPromise = window.Tesseract.createWorker('eng', 1, {
+          workerPath: asset('vendor/tesseract/worker.min.js'),
+          corePath: asset('vendor/tesseract/core/'),
+          langPath: asset('vendor/tesseract/lang/'),
+          gzip: false,
+          cacheMethod: 'write',
+          logger: function (message) {
+            if (typeof progressCallback === 'function' && message) progressCallback(message);
+          }
+        }).catch(function (error) {
+          workerPromise = null;
+          throw error;
+        });
+      }
+      return workerPromise;
+    });
   }
 
   function clean(value) {
@@ -184,6 +224,7 @@
 
   window.FTA_SNAPLOG_OCR = {
     recognize: recognize,
-    parse: parse
+    parse: parse,
+    requestDownloadConsent: requestDownloadConsent
   };
 })();
