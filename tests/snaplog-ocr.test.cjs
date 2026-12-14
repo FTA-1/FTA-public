@@ -101,7 +101,7 @@ test('extracts ticket, direction, volume and signed P/L from an unlabeled broker
     'Commission 0.00 USD',
     'Stop Loss 46,753.71',
     'Take Profit 47,193.71'
-  ].join('\\n');
+  ].join('\n');
 
   const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(text, 86);
   assert.equal(draft.ref, '646004955');
