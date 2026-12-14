@@ -1,10 +1,10 @@
-/* FTA sw v4 — network-first pages and scripts; cache-first other static assets; never cache data/API */
-const CACHE='fta-v6';
+/* FTA sw v5 — network-first pages and scripts; OCR assets cache only after user consent and first use. */
+const CACHE='fta-v7';
 const STATIC_EXT=/\.(js|css|png|jpg|jpeg|svg|ico|woff2?|webmanifest|traineddata)$/;
 self.addEventListener('install',function(e){
-  e.waitUntil(caches.open(CACHE).then(function(cache){
-    return cache.add('./vendor/tesseract/tesseract.min.js').catch(function(){});
-  }));
+  // Do not pre-download OCR runtime/model assets during app installation.
+  // SnapLog requests explicit consent before the first OCR asset download.
+  e.waitUntil(caches.open(CACHE));
   self.skipWaiting();
 });
 self.addEventListener('activate',function(e){

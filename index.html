@@ -98,7 +98,7 @@ canvas{display:none}
  </div>
  <h3 style="padding:16px 16px 6px">Equity Curve</h3><canvas id="eq0"></canvas>
  <div class="card" onclick="go('plans')"><span style="font-size:22px">👑</span><div><div class="lt">Choose Your Plan</div><div class="st">Free • Pro • Ultimate • Lifetime</div></div></div>
- <div class="card" onclick="go('rank')"><span style="font-size:22px">🏆</span><div><div class="lt">Top Student Competition</div><div class="st">Explore student rankings and future community competitions.</div></div></div>
+ <div class="card" onclick="go('rank')"><span style="font-size:22px">🏆</span><div><div class="lt">Progress & Achievements</div><div class="st">Track your local learning score and lesson completion.</div></div></div>
  <div class="card" onclick="go('signals')"><span style="font-size:22px">📡</span><div><div class="lt">Educational Market Dashboards</div><div class="st">BTC/USD • XAU/USD — Ultimate tier</div></div></div>
 <div class="devcard">🔜 <b style="color:var(--txt)">PLANNED FUTURE UPGRADES:</b> More illustrated lessons • Expanded category examinations • Advanced learning assessments • MT5 trade import and synchronisation • AI-assisted journal analysis • Prop-firm reporting tools • Improved achievements • Downloadable learning certificates. Features are planned and are not currently available unless separately shown as released.</div>
 </div>
@@ -174,25 +174,25 @@ canvas{display:none}
  <div class="plan" id="p_free" onclick="selPlan='free';paintPlans()"><h3>Free Tier</h3><p>First 10 lessons and basic journal (10 entries)</p><div class="price">Free</div></div>
  <div class="plan sel" id="p_pro" onclick="selPlan='pro';paintPlans()"><h3>Pro Monthly</h3><p>Access to all 66 learning units, available quizzes, trading journal, journal history and advanced trade statistics.</p><div class="price">$9.99 / Month</div></div>
  <div class="plan" id="p_ult" onclick="selPlan='ult';paintPlans()"><h3>Ultimate Pro</h3><p>Everything in Pro plus educational BTC/USD and XAU/USD market dashboards and the available strategy playbook. Dashboard information is not a trade instruction.</p><div class="price">$30 / Month</div></div>
- <div class="plan" id="p_life" onclick="selPlan='life';paintPlans()"><h3>Lifetime Access<span class="scarce">FOUNDER PRICING — LIMITED LAUNCH OFFER</span></h3><p>One-time payment for Pro forever (Ultimate available as add-on)</p><div class="price">$49.99 One-time</div></div>
+ <div class="plan" id="p_life" onclick="selPlan='life';paintPlans()"><h3>Lifetime Ultimate<span class="scarce">ONE-TIME PURCHASE</span></h3><p>One-time payment for full Pro and Ultimate access to all features available at purchase. Future premium feature releases are not included. Security, compatibility and bug-fix maintenance may still be provided.</p><div class="price">$49.99 One-time</div></div>
  <button class="btn blue" onclick="activate()">Subscribe Now</button>
- <p class="sub" style="text-align:center;padding-bottom:10px"<Payments processed securely by Google Play Billing. Manage or cancel anytime in Google Play → Subscriptions.</p>
+ <p class="sub" style="text-align:center;padding-bottom:10px">Payments are processed securely by Google Play Billing. Manage or cancel subscriptions in Google Play → Subscriptions.</p>
 </div>
 
 <div id="s-rank" class="screen">
- <div class="lhead"><h1>🏆 Top Student Competition</h1><div class="sub"> • ranked leaderboard goes live with cloud sync (Phase 2)</div></div>
+ <div class="lhead"><h1>📊 Progress & Achievements</h1><div class="sub">Your local learning score and completion checklist. A public leaderboard and prize competition are not currently active.</div></div>
  <div class="statrow"><div class="stat">Your Score<b id="r_score" style="color:var(--gold)">0</b></div></div>
- <h3 style="padding:16px 16px 6px">Eligibility checklist</h3>
+ <h3 style="padding:16px 16px 6px">Progress checklist</h3>
  <div id="r_check"></div>
- <h3 style="padding:16px 16px 6px">Score formula</h3>
+ <h3 style="padding:16px 16px 6px">Progress score calculation</h3>
  <div class="drow"><span>Avg quiz scores</span><b>40%</b></div>
  <div class="drow"><span>Avg final exam scores</span><b>40%</b></div>
  <div class="drow"><span>Journal activity (30 trades = max)</span><b>20%</b></div>
- <div class="devcard">🏆 <b style="color:var(--txt)">STUDENT COMMUNITY:</b> Follow future announcements about learning challenges, rankings and community competitions. No prizes or competition dates are currently guaranteed.</div>
+ <div class="devcard">🏆 Public leaderboard, prize competitions and automatic prize awards are not currently available. Any future event will have separate published rules, dates and eligibility requirements.</div>
 </div>
 
 <div id="s-signals" class="screen">
- <div class="lhead"><h1>📡 Live Signals Dashboard</h1><div class="sub">Automated strategy output, displayed live for education — not financial advice.</div></div>
+ <div class="lhead"><h1>📡 Educational Market Dashboards</h1><div class="sub">Automated strategy output, displayed live for education — not financial advice.</div></div>
  <div id="sig_body"></div>
 </div>
 
@@ -295,11 +295,11 @@ const T={
 const CONTENT={
 0:{body:[
 {h:"📘 WELCOME TO THE FOREX TRADING ACADEMY: BEFORE WE BEGIN",p:[]},
-{h:"⚠️ THE REALITY OF RISK",p:["Trading foreign exchange carries substantial risk. This platform provides educational content only. It does not offer financial advice, manage your capital, or guarantee profits. According to industry data, 70% to 80% of retail trading accounts lose money. The market does not care about your predictions, your timeline, or your expectations. It only rewards discipline, preparation, and strict risk management.","You can lose your entire trading balance if you ignore stop losses, overleverage, revenge trade, or operate without a written plan. Past performance never guarantees future results. Volatility, spread widening, slippage, and unexpected news can erase accounts in minutes. Treat every dollar you risk like it is the last one. Protect your capital first. Let profits follow as a byproduct of consistency."]},
+{h:"⚠️ THE REALITY OF RISK",p:["Trading foreign exchange carries substantial risk. This platform provides educational content only. It does not offer financial advice, manage your capital, or guarantee profits. Losses are always possible, even when a strategy has been tested. Check your broker’s current risk disclosure and never risk money you cannot afford to lose. The market does not care about your predictions, your timeline, or your expectations. It only rewards discipline, preparation, and strict risk management.","You can lose your entire trading balance if you ignore stop losses, overleverage, revenge trade, or operate without a written plan. Past performance never guarantees future results. Volatility, spread widening, slippage, and unexpected news can erase accounts in minutes. Treat every dollar you risk like it is the last one. Protect your capital first. Let profits follow as a byproduct of consistency."]},
 {h:"📓 THE NON-NEGOTIABLE JOURNAL",p:["If you take nothing else from this academy, make it this: your trading journal is your edge.","Without a journal, you are trading blind. You will repeat the same mistakes, forget what actually works, and let emotions override your plan. A proper journal records every single trade: your setup, entry/exit, risk size, emotional state, and outcome. Over time, it reveals your true win rate, exposes psychological leaks, and transforms random speculation into a repeatable business system.","You will be provided a structured journal to log every practice and live trade. Use it daily. Review it weekly. If you are not tracking your execution, you are not trading professionally."]},
 {h:"✅ YOUR COMMITMENT",p:["By proceeding, you acknowledge that:\n1. Trading involves real financial risk and potential loss of capital.\n2. This academy is for educational purposes only and does not provide investment advice.\n3. You accept full responsibility for your trades, risk management, and results.\n4. You commit to using the provided journal, following the curriculum step-by-step, and treating trading as a disciplined skill, not a lottery.","If you understand the risk, respect the process, and are ready to build a sustainable edge, let's get to work. 💡📈"]}],
 quiz:[
-{q:"What percentage of retail trading accounts are estimated to lose money?",o:["10% to 20%","30% to 40%","50% to 60%","70% to 80%"],a:3},
+{q:"What is the safest assumption when trading forex or CFDs?",o:["A tested setup cannot lose","Losses remain possible, so risk controls are essential","High leverage removes market risk","A stop loss guarantees the exact exit price"],a:1},
 {q:"Why is the trading journal considered your 'edge'?",o:["It guarantees future profits","It transforms speculation into a repeatable business system","It predicts exact market movements","It provides financial advice"],a:1}]},
 1:{body:[
 {h:"",p:["Forex trading explained simply means buying and selling currencies to profit from price changes. The foreign exchange market is the largest and most liquid financial market in the world, where trillions of dollars change hands every single day. Unlike traditional stock markets that operate on centralized exchanges, forex trading works as a fully decentralized network. Banks, governments, hedge funds, and retail traders are connected electronically, allowing currency exchange to happen instantly across the globe. This unique structure keeps the market open twenty-four hours a day, five days a week.","Trading follows the sun as major financial centers open and close, starting in Sydney and Tokyo, moving to London, and finishing in New York. Understanding forex trading for beginners starts with recognizing that every transaction involves swapping one currency for another. When you trade, you are essentially betting on whether one currency will strengthen or weaken against another. Success in this market does not come from guessing; it comes from learning market mechanics, reading price action, and practicing strict risk management.","Many newcomers search for forex basics because the market moves quickly and demands emotional control. Impulsive decisions and a lack of planning drain accounts faster than unpredictable price swings. The most reliable path forward involves observing how economic reports, central bank policies, and global events shift currency values. Watch how prices form clear trends, enter consolidation phases, and eventually reverse. Practice consistently in a demo environment until your entry and exit rules become automatic. The market never rewards impatience; it only rewards discipline, preparation, and repetition. Build a daily routine of reviewing charts, journaling observations, and testing strategies with virtual capital before risking real funds. Consistent education and structured practice will always outperform quick shortcuts."]}],
@@ -725,7 +725,7 @@ quiz:[
 {q:"'Style drift' occurs when a trader:",o:["Strictly follows their plan","Abandons their defined identity and rules out of boredom or fear","Changes brokers","Updates their journal"],a:1},
 {q:"A $500 account attempting to trade standard lots on XAU/USD is violating:",o:["The laws of physics","Risk management and capital reality","The COT report","Timeframe rules"],a:1}]},
 32:{body:[
-{h:"🧩 THE FOUR-PART FORMULA",p:["A setup is not a feeling; it is a mechanical formula. Every single high-probability trade in this academy, including the automated logic in our live signal dashboards, is built on a strict four-part formula: Context, Location, Trigger, and Execution. If any one of these four pillars is missing, the trade does not exist. Period.","This formula removes the guesswork. You do not ask 'should I buy?' You ask 'do I have all four parts?'"]},
+{h:"🧩 THE FOUR-PART FORMULA",p:["A setup is not a feeling; it is a mechanical formula. Every strategy example in this academy, including the rule checks used by the educational market dashboards, is organised around a four-part formula: Context, Location, Trigger, and Execution. If any one of these four pillars is missing, the trade does not exist. Period.","This formula removes the guesswork. You do not ask 'should I buy?' You ask 'do I have all four parts?'"]},
 {h:"🏛️ PILLARS 1 & 2: CONTEXT AND LOCATION",p:["Context is your higher-timeframe bias. Is the daily structure making higher highs? Is the DXY weakening? Context tells you the direction of the river. Location is the specific point of interest where you will do business. This is a daily support zone, a Fibonacci retracement, or an unmitigated Fair Value Gap. You never trade in the middle of nowhere; you only trade at the walls.","In our live dashboards, Context is the H1 Trend and M5 EMA stack. Location is the SMC Liquidity Sweep or the FVG zone."]},
 {h:"⚡ PILLARS 3 & 4: TRIGGER AND EXECUTION",p:["The Trigger is the specific event that tells you the market is respecting your location. It is the M5 candle close, the engulfing pattern, or the displacement candle that confirms the buyers have arrived. You do not place blind limit orders and walk away; you wait for the trigger to prove the level is holding.","Execution is the math. Where is the invalidation (Stop Loss)? Where is the logical target (Take Profit)? What is the lot size that risks exactly 1% of the account? Execution is where the professional separates from the gambler."]},
 {h:"✅ THE CHECKLIST GATE",p:["Before every click, run the formula: 1. Context is bullish. 2. Price is at daily support. 3. M5 printed a bullish engulfing trigger. 4. Stop is below the wick, target is the next resistance, risk is 1%. Four checkmarks. Execute. If you only have three, you sit on your hands. The market will offer another four-part setup tomorrow."]}],
@@ -1066,6 +1066,8 @@ function tierName(){
   if(S.pro) return 'Pro';
   return 'Free';
 }
+// Lifetime includes the current Ultimate feature set, but not future premium feature releases.
+function hasFutureFeatureUpgradeAccess(){ return S.tier==='ult'; }
 /* ---------- ACADEMY ---------- */
 function statusOf(l){
  if(S.done.includes(l.id))return'done';
@@ -1449,7 +1451,7 @@ function activate(){
  if(selPlan==='free'){S.pro=false;S.ult=false;S.tier='free';save();if($('tier'))$('tier').textContent=tierName();toast('Switched to Free tier');go('dash');return}
  const pid=selPlan==='pro'?'pro_monthly':(selPlan==='ult'?'ultimate_monthly':'lifetime_pro');
  buyViaPlay(pid)}
-window.S=S; window.save=save; window.tierName=tierName; window.go=go;
+window.S=S; window.save=save; window.tierName=tierName; window.go=go; window.FTA_HAS_FUTURE_FEATURE_UPGRADE=hasFutureFeatureUpgradeAccess;
 
 async function buyViaPlay(pid){
   try {
@@ -1615,20 +1617,22 @@ function renderRank(){const q=Object.values(S.scores);const e=Object.values(S.es
  const allDone=LESSONS.every(l=>S.done.includes(l.id));
  const allEx=Object.keys(EXAMS).every(c=>S.epass.includes(c));
  const ck=(ok,l)=>`<div class="drow"><span>${l}</span><b class="${ok?'pos':'neg'}">${ok?'✓':'✗'}</b></div>`;
- $('r_check').innerHTML=ck(S.pro,'Active paid subscription')+ck(allDone&&allEx,'Academy 100% complete (all exams passed)')+ck(S.trades.length>=10,'10+ trades logged in journal')}
+ $('r_check').innerHTML=ck(allDone,'All 66 lessons completed')+ck(allEx,'Available category exam passed')+ck(S.trades.length>=10,'10+ trades logged in journal')}
 function renderSignals(){const un=S.ult;
  if(un){$('sig_body').innerHTML=`
- <div class="card" style="display:block"><div class="lt">📡 BTC/USD — LIVE DASHBOARD</div><div class="st">Automated SMC sweep + FVG engine • M5 candle-close discipline</div></div>
- <iframe src="https://fta-1.github.io/FTA-public/ipalm_btc_v2.html" style="width:100%;height:420px;border:1px solid var(--line);border-radius:12px;background:#0e1622"></iframe>
- <div class="card" style="display:block"><div class="lt">📡 XAU/USD — LIVE DASHBOARD</div><div class="st">PAXG proxy feed • sweep + FVG engine</div></div>
- <iframe src="https://fta-1.github.io/FTA-public/xauusd_dashboard.html" style="width:100%;height:420px;border:1px solid var(--line);border-radius:12px;background:#0e1622"></iframe>
- <div class="card" style="display:block"><div class="lt">📘 Strategy Playbook</div><div class="st">Step-by-step breakdown of every signal</div></div>
- <p class="sub" style="padding:0 16px 20px">Mentor's automated strategy output for education only — not financial advice. Trading carries substantial risk; 70–80% of retail accounts lose money.</p>`;return}
- $('sig_body').innerHTML=`<div class="blur">
- <div class="card" style="display:block"><div class="lt">📡 BTC/USD — <span class="chip buy">BUY</span></div><div class="st">Entry 67,240 • TP 68,100 • SL 66,800 • ACTIVE</div></div>
- <div class="card" style="display:block"><div class="lt">📡 XAU/USD — <span class="chip sell">HOLD</span></div><div class="st">Entry 2,412 • TP 2,465 • SL 2,388 • MONITORING</div></div>
- <div class="card" style="display:block"><div class="lt">📘 Strategy Playbook</div><div class="st">Step-by-step breakdown of every signal</div></div></div>
- <div class="lockcard">🔒 ULTIMATE PRO — $30/month<br><span class="st">Live BTC/USD & XAU/USD signals + strategy playbook.<br>🏆 Top 3 students each season win this free.</span></div><button class="btn blue" onclick="go('plans')">View Plans</button>`}
+ <div class="card" style="display:block"><div class="lt">📡 BTC market-reference dashboard</div><div class="st">Public BTC/USDT spot data. This is not an Exness BTCUSD quote; confirm your broker's live price and contract specifications.</div></div>
+ <iframe title="BTC market-reference educational dashboard" src="https://fta-1.github.io/FTA-public/ipalm_btc_v2.html" style="width:100%;height:420px;border:1px solid var(--line);border-radius:12px;background:#0e1622"></iframe>
+ <div class="card" style="display:block"><div class="lt">🥇 Gold reference dashboard</div><div class="st">Binance PAXG/USDT proxy data. This is not a broker XAUUSD quote; confirm your broker's live price and contract specifications.</div></div>
+ <iframe title="Gold reference dashboard using PAXG/USDT proxy data" src="https://fta-1.github.io/FTA-public/xauusd_dashboard.html" style="width:100%;height:420px;border:1px solid var(--line);border-radius:12px;background:#0e1622"></iframe>
+ <div class="card" style="display:block"><div class="lt">📘 Strategy Playbook</div><div class="st">Educational explanations of the strategy rules and chart conditions.</div></div>
+ <p class="sub" style="padding:0 16px 20px">Market analysis is educational decision-support only. It is not a trade instruction, broker quote, execution service or financial advice. Prices, spreads, contract specifications and execution can differ from your broker.</p>`;return}
+ $('sig_body').innerHTML=`
+ <div class="card" style="display:block">
+  <div class="lt">Educational dashboard preview — examples only</div>
+  <div class="st">The Free preview does not display live prices, BUY/SELL calls, entries, stop losses or take-profit levels.</div>
+ </div>
+ <div class="lockcard">🔒 ULTIMATE PRO — $30/month<br><span class="st">Access educational BTC/USDT market-reference analysis, a PAXG/USDT gold-reference dashboard and the available strategy playbook. These are not broker quotes or instructions to copy trades.</span></div>
+ <button class="btn blue" onclick="go('plans')">View Plans</button>`}
   /* ---- ACCOUNT CURRENCY ---- */
 S.cur=S.cur||'USD';S.rate=S.rate||1;
 const _st=saveTrade;saveTrade=function(){const n=S.trades.length;const r=_st();const t=S.trades[S.trades.length-1];if(t&&S.trades.length>n){const v=t.versions[t.versions.length-1];if(v){v.cur=S.cur||'USD';v.rate=S.rate||1}}return r};
@@ -1713,7 +1717,9 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
       var t=r.data.subscription_tier||'free';
       var exp=r.data.subscription_expiry;
       var expiryMs=exp ? new Date(exp).getTime() : NaN;
-      var isLifetime=(t==='lifetime' && !exp) || (t==='ultimate' && !exp);
+      // Match the server-side exception: only the authorised founder may have perpetual Ultimate without a Lifetime purchase.
+      var isFounder=(uid==='48e1a0ba-3f0c-4a2c-98ce-60b14614f6c4');
+      var isLifetime=(t==='lifetime' && !exp) || (t==='ultimate' && !exp && isFounder);
       var isTimedTier=(t==='pro'||t==='ultimate');
       var ok=isLifetime || (isTimedTier && Number.isFinite(expiryMs) && expiryMs>Date.now());
       var safeTier=ok?t:'free';
@@ -1763,7 +1769,7 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
   box.id='ftaAuthBox';
   box.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9998;display:none;max-height:70vh;overflow-y:auto';
   box.innerHTML='<div style="background:#141e2d;border:1px solid #33415a;border-radius:10px;padding:14px;font:14px Roboto,sans-serif;color:#dbe4f0">'+
-   '<div id="ftaAuthMsg" style="margin-bottom:8px">Cloud save (beta): sign in so your journal survives any device.</div>'+
+   '<div id="ftaAuthMsg" style="margin-bottom:8px">Optional cloud sync: when you sign in, your name, email, learning progress and journal entries are sent to Supabase so they can sync across devices. Offline guest use remains available. <a href="./privacy.html" target="_blank" rel="noopener">Read the Privacy Policy</a>.</div>'+
    '<input id="ftaAuthName" placeholder="Full name (signup only)" style="width:100%;margin-bottom:6px;padding:10px;border-radius:8px;border:1px solid #33415a;background:#0e1622;color:#dbe4f0"/>'+
    '<input id="ftaAuthEmail" type="email" placeholder="Email" style="width:100%;margin-bottom:6px;padding:10px;border-radius:8px;border:1px solid #33415a;background:#0e1622;color:#dbe4f0"/>'+
    '<input id="ftaAuthPass" type="password" placeholder="Password (min 6 chars)" style="width:100%;margin-bottom:8px;padding:10px;border-radius:8px;border:1px solid #33415a;background:#0e1622;color:#dbe4f0"/>'+
@@ -1977,7 +1983,6 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
 })();
 </script>
 <!-- /FTA NAME v1 -->
-<script src="./vendor/tesseract/tesseract.min.js" defer></script>
 <script src="./snaplog-ocr.js" defer></script>
 <script src="./snaplog.js" defer></script>
 <script src="./visual-learning.js" defer></script>
