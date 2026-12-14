@@ -220,7 +220,7 @@ input:focus{outline:none;border-color:var(--blue)}
 <div class="section">
   <div class="section-title">Telegram Notifications</div>
   <div style="font-size:0.72rem;color:var(--muted);">
-    Sends a message to your own Telegram whenever the signal changes (BUY/SELL/HOLD), so you don't need to keep this tab open and unmuted. Setup: message <b>@BotFather</b> in Telegram → <code>/newbot</code> → copy the token it gives you. Then message <b>@userinfobot</b> to get your numeric Chat ID (or message your new bot once, then check <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code> for the chat id).
+    While this dashboard is open and connected, it can send a message to your own Telegram when the displayed signal changes (BUY/SELL/HOLD). Keep the dashboard open and online to receive alerts; delivery depends on the network and Telegram. Setup: message <b>@BotFather</b> in Telegram → <code>/newbot</code> → copy the token it gives you. Then message <b>@userinfobot</b> to get your numeric Chat ID (or message your new bot once, then check <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code> for the chat id).
   </div>
   <div class="input-grid" style="grid-template-columns:1fr;margin-top:10px;">
     <input type="text" id="tgToken" placeholder="Bot Token (e.g. 123456:ABC-DEF...)">
@@ -236,12 +236,12 @@ input:focus{outline:none;border-color:var(--blue)}
     <button class="btn btn-refresh" id="tgTest" style="margin-top:0;">Send Test Message</button>
   </div>
   <div class="ocr-status" id="tgStatus"></div>
-  <div class="ocr-note">Token/Chat ID are saved only in this browser's local storage on your device — never sent anywhere except directly to Telegram's API.</div>
+  <div class="ocr-note">Token and Chat ID are saved only in this browser's local storage. When alerts are enabled, the token, Chat ID and alert message are sent directly to Telegram's Bot API over HTTPS; FTA servers do not receive them. Treat the bot token like a password.</div>
 </div>
 
 <div class="footer">
-BTCUSD Strategy v7.2 (build 2026-08-09-4 (+Supertrend)) | For educational use only<br>
-Live feed is Binance BTC/USDT — the direct reference market, same underlying price Exness quotes from.<br>
+BTC/USDT reference strategy v7.2 (build 2026-08-09-4 + Supertrend) | For educational use only<br>
+Reference feed is Binance BTC/USDT, not an Exness BTCUSD quote. Price basis, spread, contract specifications and execution may differ; verify all order details with your broker.<br>
 This dashboard cannot read your account's live leverage or margin rules. Any lot-size calculation is an illustration; verify your current broker contract specifications, leverage, tick value and margin before using it.<br>
 Signals are generated from real fetched or manually-entered candles only — never simulated or padded data.<br>
 Verify every signal, SL, TP and lot size against your own broker's live quote and contract specs before trading. This is not financial advice.
@@ -848,7 +848,7 @@ document.getElementById('tgSave').addEventListener('click', function () { saveTe
 document.getElementById('tgTest').addEventListener('click', function () {
   saveTelegramSettings(false);
   document.getElementById('tgStatus').textContent = 'Sending test message...';
-  sendTelegram('Test alert from BTCUSD dashboard - Telegram notifications are wired up correctly.').then(function (ok) {
+  sendTelegram('Test alert from BTC/USDT reference dashboard - Telegram notifications are wired up correctly.').then(function (ok) {
     document.getElementById('tgStatus').textContent = ok === true ? 'Sent — check Telegram.'
       : ok === null ? 'Request sent, but could not confirm delivery (browser CORS) — check Telegram to verify.'
       : 'Failed — double check your Bot Token and Chat ID.';
