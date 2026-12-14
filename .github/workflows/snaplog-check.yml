@@ -6,6 +6,7 @@ on:
     paths:
       - 'snaplog.js'
       - 'snaplog-ocr.js'
+      - 'academy-visuals.js'
       - 'index.html'
       - 'sw.js'
       - 'tests/**'
@@ -39,8 +40,8 @@ jobs:
           node --check snaplog-ocr.js
           node --check sw.js
           node --check tests/snaplog-ocr.test.cjs
-      - name: Run OCR parser regression tests
-        run: node --test tests/snaplog-ocr.test.cjs
+      - name: Run parser, curriculum and visual coverage tests
+        run: node --test tests/*.test.cjs
       - name: Verify vendored runtime assets
         run: |
           test -s vendor/tesseract/tesseract.min.js
