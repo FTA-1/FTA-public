@@ -39,8 +39,10 @@ jobs:
           node --check snaplog.js
           node --check snaplog-ocr.js
           node --check sw.js
+          node --check academy-visuals.js
           node --check tests/snaplog-ocr.test.cjs
           node --check tests/lesson-visual-audit.test.cjs
+          node --check tests/inline-script-syntax.test.cjs
       - name: Run parser, curriculum and visual coverage tests
         run: node --test tests/*.test.cjs
       - name: Verify vendored runtime assets
