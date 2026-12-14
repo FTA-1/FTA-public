@@ -107,8 +107,17 @@ test('every lesson has a generated visual path and Lesson 14 has matching dedica
     'non-special lessons must receive a fallback visual if no section match is found');
   assert.match(visuals, /if\(Number\(id\)===14 && insertCandleLessonVisuals\(host\)>0\)return;/,
     'Lesson 14 must fall back to the generic visual when dedicated headings are absent');
+  assert.match(index, /<script src="\.\/academy-visuals\.js" defer><\/script>/,
+    'the production app must load the visual generator');
+  assert.doesNotMatch(index, /<script[^>]+lessons\.js/,
+    'the obsolete lessons.js stub must not replace the live curriculum');
   assert.match(visuals, /window\.openLesson=wrapped/,
     'visual mounting must run after a lesson is opened');
+  const ruleKeys = [...visuals.matchAll(/\['([a-z]+)',\//g)].map((match) => match[1]);
+  for (const key of ruleKeys) {
+    assert.match(visuals, new RegExp('\\b' + key + ':\\s*\\{name:'),
+      'visual type ' + key + ' must have a matching teaching diagram');
+  }
 
   const content = loadFullContent(index);
   const lesson14Headings = content[14].body.map((section) => section.h || '').join(' ');
