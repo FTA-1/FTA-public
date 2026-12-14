@@ -162,3 +162,23 @@ test('the Free dashboard preview contains no fabricated live entries or prices',
   assert.doesNotMatch(index, /70–80% of retail accounts lose money/);
   assert.doesNotMatch(index, /padding-bottom:10px"<Payments/);
 });
+
+test('market dashboards identify their public reference feeds and Telegram transfer behavior', () => {
+  const btc = read('btcusd_dashboard.html');
+  const gold = read('xauusd_dashboard.html');
+  const privacy = read('privacy.html');
+
+  assert.match(btc, /BTC\/USDT REFERENCE — EDUCATIONAL SIGNALS/);
+  assert.match(btc, /not an Exness BTCUSD quote or execution feed/i);
+  assert.doesNotMatch(btc, /same underlying price Exness quotes from/i);
+  assert.match(gold, /GOLD REFERENCE — PAXG\/USDT PROXY/);
+  assert.match(gold, /PAXG\/USDT is not XAUUSD/i);
+  assert.doesNotMatch(gold, /tracks spot XAUUSD closely/i);
+
+  for (const page of [btc, gold]) {
+    assert.match(page, /Keep the dashboard open and online to receive alerts/);
+    assert.match(page, /saved only in this browser's local storage/);
+    assert.match(page, /sent directly to Telegram's Bot API over HTTPS/);
+  }
+  assert.match(privacy, /BTC and gold-reference dashboards let you enter/);
+});
