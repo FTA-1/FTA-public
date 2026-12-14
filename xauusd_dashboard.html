@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
   <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>XAUUSD Live Signal Dashboard</title>
+<title>Gold Reference Dashboard — PAXG/USDT Proxy</title>
 <style>
 :root{--bg:#0d1117;--bg2:#161b22;--border:#30363d;--text:#c9d1d9;--muted:#8b949e;--gold:#f0b90b;--green:#3fb950;--red:#f85149;--blue:#58a6ff;--purple:#8957e5}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -102,8 +102,8 @@ input:focus{outline:none;border-color:var(--blue)}
 </script>
 <!-- /FTA PREMIUM GATE v2 -->
 <div class="header">
-  <h1>XAUUSD LIVE SIGNAL DASHBOARD</h1>
-  <p>SMC Liquidity Sweep + EMA Trend Rider | M5 candle-close signals</p>
+  <h1>GOLD REFERENCE — PAXG/USDT PROXY</h1>
+  <p>Binance PAXG/USDT reference data · educational M5 strategy output · not a broker XAUUSD feed</p>
 </div>
 
 <div class="signal-box HOLD" id="signalBox">
@@ -207,7 +207,7 @@ input:focus{outline:none;border-color:var(--blue)}
 <div class="section">
   <div class="section-title">Data Source</div>
   <div style="font-size:0.72rem;color:var(--muted);">
-    Default feed: <b>Binance PAXG/USDT</b> — PAX Gold, a token backed 1:1 by allocated physical gold, tracks spot XAUUSD closely (normally a fraction of a percent basis) and needs no signup or key. Always confirm the exact entry price against your own broker quote before trading.
+    Default feed: <b>Binance PAXG/USDT</b>, a tokenized-gold market reference. PAXG/USDT is not XAUUSD. Its price, liquidity, spread and execution can differ from a broker's XAUUSD contract. Do not assume a fixed price basis or copy signal prices. Verify your broker's live quote, contract size, tick value, spread, margin and trading hours.
   </div>
   <div class="row" style="margin-top:10px;">
     <span class="lbl">Status</span>
@@ -220,7 +220,7 @@ input:focus{outline:none;border-color:var(--blue)}
 <div class="section">
   <div class="section-title">Telegram Notifications</div>
   <div style="font-size:0.72rem;color:var(--muted);">
-    Sends a message to your own Telegram whenever the signal changes (BUY/SELL/HOLD), so you don't need to keep this tab open and unmuted. Setup: message <b>@BotFather</b> in Telegram → <code>/newbot</code> → copy the token it gives you. Then message <b>@userinfobot</b> to get your numeric Chat ID (or message your new bot once, then check <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code> for the chat id).
+    While this dashboard is open and connected, it can send a message to your own Telegram when the displayed signal changes (BUY/SELL/HOLD). Keep the dashboard open and online to receive alerts; delivery depends on the network and Telegram. Setup: message <b>@BotFather</b> in Telegram → <code>/newbot</code> → copy the token it gives you. Then message <b>@userinfobot</b> to get your numeric Chat ID (or message your new bot once, then check <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code> for the chat id).
   </div>
   <div class="input-grid" style="grid-template-columns:1fr;margin-top:10px;">
     <input type="text" id="tgToken" placeholder="Bot Token (e.g. 123456:ABC-DEF...)">
@@ -236,12 +236,12 @@ input:focus{outline:none;border-color:var(--blue)}
     <button class="btn btn-refresh" id="tgTest" style="margin-top:0;">Send Test Message</button>
   </div>
   <div class="ocr-status" id="tgStatus"></div>
-  <div class="ocr-note">Token/Chat ID are saved only in this browser's local storage on your device — never sent anywhere except directly to Telegram's API.</div>
+  <div class="ocr-note">Token and Chat ID are saved only in this browser's local storage. When alerts are enabled, the token, Chat ID and alert message are sent directly to Telegram's Bot API over HTTPS; FTA servers do not receive them. Treat the bot token like a password.</div>
 </div>
 
 <div class="footer">
-XAUUSD Strategy v7.2 (build 2026-08-09-4 (+Supertrend)) | For educational use only<br>
-Live feed is Binance PAXG/USDT (gold-tracking proxy) — always confirm exact price against your broker.<br>
+Gold-reference strategy v7.2 (build 2026-08-09-4 + Supertrend) | For educational use only<br>
+Reference feed is Binance PAXG/USDT, not a broker XAUUSD quote. Price and signal differences are possible; verify all execution details with your broker.<br>
 Signals are generated from real fetched or manually-entered candles only — never simulated or padded data.<br>
 Verify every signal, SL, TP and lot size against your own broker's live quote and contract specs before trading. This is not financial advice.
 </div>
@@ -271,7 +271,7 @@ var CONFIG = {
   supertrendPeriod: 10,
   supertrendMultiplier: 3,
   riskRewardRatio: 2,
-  contractSizePerLot: 100,   // oz per standard lot, XAUUSD
+  contractSizePerLot: 100,   // calculation assumption only; verify your broker's XAUUSD contract specification
   asianStartUTC: 0, asianEndUTC: 8,
   refreshMs: 5 * 60 * 1000,
   fvgLookback: 24,
@@ -568,7 +568,7 @@ function runAnalysis() {
     if (state.alertEnabled) playBeep();
     if (state.telegram.enabled) {
       var arrow = finalSignal === 'BUY' ? 'UP' : 'DOWN';
-      var msg = arrow + ' ' + finalSignal + ' XAUUSD @ ' + last.close.toFixed(2) +
+      var msg = arrow + ' ' + finalSignal + ' PAXG/USDT reference @ ' + last.close.toFixed(2) +
         String.fromCharCode(10) + 'SL: ' + (sizing.sl ? sizing.sl.toFixed(2) : '--') + '  TP: ' + (sizing.tp ? sizing.tp.toFixed(2) : '--') + '  Lot: ' + (sizing.lot ? sizing.lot.toFixed(2) : '--') +
         String.fromCharCode(10) + reason;
       sendTelegram(msg);
@@ -847,7 +847,7 @@ document.getElementById('tgSave').addEventListener('click', function () { saveTe
 document.getElementById('tgTest').addEventListener('click', function () {
   saveTelegramSettings(false);
   document.getElementById('tgStatus').textContent = 'Sending test message...';
-  sendTelegram('Test alert from XAUUSD dashboard - Telegram notifications are wired up correctly.').then(function (ok) {
+  sendTelegram('Test alert from PAXG/USDT gold-reference dashboard - Telegram notifications are wired up correctly.').then(function (ok) {
     document.getElementById('tgStatus').textContent = ok === true ? 'Sent — check Telegram.'
       : ok === null ? 'Request sent, but could not confirm delivery (browser CORS) — check Telegram to verify.'
       : 'Failed — double check your Bot Token and Chat ID.';
