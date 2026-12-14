@@ -1717,7 +1717,9 @@ S.tier=(t==='lifetime'?'life':(t==='ultimate'?'ult':'pro'));
       var t=r.data.subscription_tier||'free';
       var exp=r.data.subscription_expiry;
       var expiryMs=exp ? new Date(exp).getTime() : NaN;
-      var isLifetime=(t==='lifetime' && !exp) || (t==='ultimate' && !exp);
+      // Match the server-side exception: only the authorised founder may have perpetual Ultimate without a Lifetime purchase.
+      var isFounder=(uid==='48e1a0ba-3f0c-4a2c-98ce-60b14614f6c4');
+      var isLifetime=(t==='lifetime' && !exp) || (t==='ultimate' && !exp && isFounder);
       var isTimedTier=(t==='pro'||t==='ultimate');
       var ok=isLifetime || (isTimedTier && Number.isFinite(expiryMs) && expiryMs>Date.now());
       var safeTier=ok?t:'free';
