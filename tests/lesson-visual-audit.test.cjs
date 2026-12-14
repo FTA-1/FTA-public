@@ -142,6 +142,9 @@ test('Lifetime receives current Ultimate access but is excluded from future prem
   assert.match(index, /S\.tier\s*=\s*verifiedTier\s*===\s*'lifetime'\s*\?\s*'life'/);
   assert.match(index, /function hasFutureFeatureUpgradeAccess\(\)\{ return S\.tier==='ult'; \}/);
   assert.match(index, /FTA_HAS_FUTURE_FEATURE_UPGRADE=hasFutureFeatureUpgradeAccess/);
+  assert.match(index, /var isFounder=\(uid==='48e1a0ba-3f0c-4a2c-98ce-60b14614f6c4'\)/);
+  assert.match(index, /t==='ultimate' && !exp && isFounder/,
+    'perpetual Ultimate without a Lifetime purchase must be restricted to the authorised founder account');
   assert.match(verifier, /lifetime_pro/);
   assert.match(verifier, /purchase\.purchaseStateContext\?\.purchaseState/);
 });
