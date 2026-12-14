@@ -130,6 +130,28 @@ test('every lesson has a generated visual path and Lesson 14 has matching dedica
     assert.ok(lesson14Headings.includes(heading), 'Lesson 14 must contain ' + heading);
     assert.ok(visuals.includes(heading), 'Lesson 14 visual plan must match ' + heading);
   }
+  const lesson15Headings = content[15].body.map((section) => section.h || '').join(' ');
+  for (const heading of [
+    'THE CORNERSTONE',
+    'FLIPS AND RE-TESTS',
+    'AUTHORITY: NOT ALL LEVELS ARE EQUAL',
+    'USING WALLS IN YOUR PLAN'
+  ]) {
+    assert.ok(lesson15Headings.includes(heading), 'Lesson 15 must contain ' + heading);
+    assert.ok(visuals.includes(heading), 'Lesson 15 dedicated visual plan must match ' + heading);
+  }
+  assert.match(visuals, /insertSupportResistanceLessonVisuals/);
+  for (const concept of [
+    'RESISTANCE ZONE',
+    'SUPPORT ZONE',
+    'OLD RESISTANCE → NEW SUPPORT',
+    'WEEKLY • broader context',
+    'ENTRY AREA',
+    'STOP \/ INVALIDATION beyond zone',
+    'TARGET: next wall'
+  ]) {
+    assert.ok(visuals.includes(concept), 'Lesson 15 visuals must explain ' + concept);
+  }
   assert.match(visuals, /not live market data/,
     'generated diagrams must be disclosed as schematic teaching aids');
 });
