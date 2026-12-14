@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>BTCUSD Live Signal Dashboard</title>
+<title>BTC/USDT Reference Dashboard — Educational Signals</title>
 <style>
 :root{--bg:#0d1117;--bg2:#161b22;--border:#30363d;--text:#c9d1d9;--muted:#8b949e;--gold:#f0b90b;--green:#3fb950;--red:#f85149;--blue:#58a6ff;--purple:#8957e5}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -102,7 +102,7 @@ input:focus{outline:none;border-color:var(--blue)}
 <body>
 
 <div class="header">
-  <h1>BTCUSD LIVE SIGNAL DASHBOARD</h1>
+  <h1>BTC/USDT REFERENCE — EDUCATIONAL SIGNALS</h1>
   <p>SMC Liquidity Sweep + EMA Trend Rider | M5 candle-close signals</p>
 </div>
 
@@ -207,7 +207,7 @@ input:focus{outline:none;border-color:var(--blue)}
 <div class="section">
   <div class="section-title">Data Source</div>
   <div style="font-size:0.72rem;color:var(--muted);">
-    Feed: <b>Binance BTC/USDT</b> — this is the direct, real reference price (not a proxy asset like the gold dashboard needs), needs no signup or key, and Binance's public API is CORS-enabled so it works directly from a browser. Exness quotes BTCUSD off the same underlying market, so basis is normally negligible — but always confirm the exact entry price against your own broker quote before trading.
+    Feed: <b>Binance BTC/USDT</b> spot reference data. This is not an Exness BTCUSD quote or execution feed. Price basis, liquidity, spread, trading hours and execution can differ from your broker. Confirm your broker's live quote, contract size, tick value, margin and order volume before using any calculated levels.
   </div>
   <div class="row" style="margin-top:10px;">
     <span class="lbl">Status</span>
@@ -242,7 +242,7 @@ input:focus{outline:none;border-color:var(--blue)}
 <div class="footer">
 BTCUSD Strategy v7.2 (build 2026-08-09-4 (+Supertrend)) | For educational use only<br>
 Live feed is Binance BTC/USDT — the direct reference market, same underlying price Exness quotes from.<br>
-Exness caps BTCUSD at fixed 1:400 leverage / 0.25% margin regardless of your account's forex leverage setting — this dashboard's lot sizing already uses that.<br>
+This dashboard cannot read your account's live leverage or margin rules. Any lot-size calculation is an illustration; verify your current broker contract specifications, leverage, tick value and margin before using it.<br>
 Signals are generated from real fetched or manually-entered candles only — never simulated or padded data.<br>
 Verify every signal, SL, TP and lot size against your own broker's live quote and contract specs before trading. This is not financial advice.
 </div>
@@ -272,7 +272,7 @@ var CONFIG = {
   supertrendPeriod: 10,
   supertrendMultiplier: 3,
   riskRewardRatio: 2,
-  contractSizePerLot: 1,     // BTC per standard lot on Exness (BTCUSD, not the 0.01 BTCUSDc cent variant)
+  contractSizePerLot: 1,     // calculation assumption only; verify your broker's BTCUSD contract specification
   asianStartUTC: 0, asianEndUTC: 8,
   refreshMs: 5 * 60 * 1000,
   fvgLookback: 24,
@@ -569,7 +569,7 @@ function runAnalysis() {
     if (state.alertEnabled) playBeep();
     if (state.telegram.enabled) {
       var arrow = finalSignal === 'BUY' ? 'UP' : 'DOWN';
-      var msg = arrow + ' ' + finalSignal + ' BTCUSD @ ' + last.close.toFixed(2) +
+      var msg = arrow + ' ' + finalSignal + ' BTC/USDT reference @ ' + last.close.toFixed(2) +
         String.fromCharCode(10) + 'SL: ' + (sizing.sl ? sizing.sl.toFixed(2) : '--') + '  TP: ' + (sizing.tp ? sizing.tp.toFixed(2) : '--') + '  Lot: ' + (sizing.lot ? sizing.lot.toFixed(2) : '--') +
         String.fromCharCode(10) + reason;
       sendTelegram(msg);
