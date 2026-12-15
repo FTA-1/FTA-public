@@ -55,13 +55,13 @@ test('All ten visual modules load in numerical order after the legacy renderer',
   previous=position;
  }
 });
-test('The complete curriculum has 155 exact section diagrams and no invented Lesson 65 placeholder',()=>{
+test('The complete curriculum has 176 exact section diagrams and no invented Lesson 65 placeholder',()=>{
  let count=0;
  for(const [file,name] of batches){
   const api=load(file,name);
   for(const rows of Object.values(api.lessons))count+=rows.length;
  }
- assert.equal(count,155);
+ assert.equal(count,176);
  const final=load('lesson-visuals-61-65.js','FTALessonVisuals61to65');
  assert.equal(final.lessons[65].length,3);
  assert.ok(!Object.values(final.lessons[65]).some(row=>row[0]==='CONTENT COMING SOON'));
