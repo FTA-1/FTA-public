@@ -1648,19 +1648,27 @@ go('academy');
 </script>
   <script>
 (function(){var wrap=document.getElementById('f_pl');if(wrap){var box=document.createElement('div');box.id='f_calc';box.style.cssText='text-align:center;font-weight:800;font-size:20px;padding:12px;border-radius:10px;background:#1f2b3e;border:1px dashed #33415a;color:#8b9bb4;margin:0 16px 12px';box.textContent='Calculated P/L: —';wrap.closest('.row2').parentNode.insertBefore(box,wrap.closest('.row2'));}})();
-function contractSize(p){if(p.indexOf('XAU')>-1)return 100;if(p.indexOf('BTC')>-1||p.indexOf('ETH')>-1)return 1;return 100000}
-function calcPL(){var pair=(val('f_pair')||'').toUpperCase(),lots=parseFloat(val('f_lots')),o=parseFloat(val('f_open')),c=parseFloat(val('f_close')),el=$('f_calc');
- if(!pair||!isFinite(lots)||!isFinite(o)||!isFinite(c)){if(el){el.textContent='Calculated P/L: —';el.style.color='#8b9bb4'}return null}
- var units=lots*contractSize(pair),pl=(c-o)*units*(curDir==='BUY'?1:-1);
- var b=pair.split('/')[0]||'',q=pair.split('/')[1]||'';
- if(q==='JPY'||b==='USD')pl=pl/c;
- pl=Math.round(pl*(S.rate||1)*100)/100;
- if(el){el.textContent='Calculated P/L: '+(pl>=0?'+':'-')+(S.cur==='USD'?'$':S.cur+' ')+Math.abs(pl).toFixed(2);el.style.color=pl>=0?'#2ecc8f':'#ef5350'}
- return pl}
+/* Realised P/L must come from the broker statement or the trader's verified entry.
+   Price movement × a guessed contract size is not a reliable realised-P/L calculation. */
+function calcPL(){
+ var el=$('f_calc'),raw=val('f_pl'),amount=Number(raw);
+ if(el){
+  if(raw!==''&&Number.isFinite(amount)){
+   var sign=amount>=0?'+':'-';
+   var label=window.FTA_SNAPLOG_PRESERVE_PL?'Broker-reported P/L: ':'Entered P/L: ';
+   el.textContent=label+sign+Math.abs(amount).toFixed(2)+(window.FTA_SNAPLOG_PRESERVE_PL?' USD':'');
+   el.style.color=amount>=0?'#2ecc8f':'#ef5350';
+  }else{
+   el.textContent='Enter the actual P/L shown by your broker. Price movement alone cannot verify realised P/L.';
+   el.style.color='#8b9bb4';
+  }
+ }
+ return null;
+}
 function validate(){var req=['f_ref','f_pair','f_lots','f_open','f_close','f_ot','f_ct','f_tp','f_sl','f_pl'];
  var ok=req.every(function(id){return val(id)!==''})&&['f_lots','f_open','f_close','f_tp','f_sl','f_pl'].every(function(id){return isFinite(parseFloat(val(id)))});
  if(editId)ok=ok&&val('f_reason').length>=10;
- var cp=calcPL();if(cp!==null&&!editId)$('f_pl').value=cp;
+ calcPL();
  $('fsave').disabled=!ok}
 function setDir(d){curDir=d;$('segB').className=d==='BUY'?'onb':'';$('segS').className=d==='SELL'?'ons':'';validate()}
   </script>
