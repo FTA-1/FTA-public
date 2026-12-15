@@ -220,3 +220,26 @@ test('prefers the signed P/L on the matching broker summary row when another tra
   assert.equal(draft.pl, '0.55');
   assert.equal(draft.plCurrency, 'USD');
 });
+
+test('recognises symbol even when OCR omits TP/SL and reads wrapped broker P/L', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse([
+    '#566804617',
+    '@ XAU/USD247',
+    '+0.55 USD',
+    'Sell 0.01 at 3873.428 3872.879',
+    'Closed by User'
+  ].join('\\n'), 89);
+  assert.equal(draft.pair, 'XAU/USD247');
+  assert.equal(draft.pl, '0.55');
+  assert.equal(draft.plCurrency, 'USD');
+  assert.equal(draft.closedBy, 'MANUAL');
+});
+
+test('extracts broker P/L when OCR includes a currency symbol before the amount', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(
+    '@ XAU/USD247 +$0.55 USD\\nSell 0.01 at 3873.428 3872.879', 89
+  );
+  assert.equal(draft.pair, 'XAU/USD247');
+  assert.equal(draft.pl, '0.55');
+  assert.equal(draft.plCurrency, 'USD');
+});
