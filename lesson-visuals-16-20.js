@@ -145,7 +145,7 @@
     17: [
       ['THE CLASSIC REVERSAL SHAPES','doubleTop','A double top shows two failed highs; the mirror double bottom shows two failed lows. The shape is only a candidate until its confirmation level breaks.'],
       ['NECKLINES, CONFIRMATION AND TARGETS','measuredMove','The neckline is the confirmation line. After a break, the pattern height can be projected as an illustrative measured target; invalidation belongs beyond the pattern extreme.'],
-      ['CONTEXT DECIDES THE PATTERN’S WORTH','context','A reversal pattern needs context: a prior move, a meaningful higher-timeframe level and evidence such as a sweep. A shape in the middle of nowhere is weak evidence.']
+      ['CONTEXT DECIDES THE PATTERN'S WORTH','context','A reversal pattern needs context: a prior move, a meaningful higher-timeframe level and evidence such as a sweep. A shape in the middle of nowhere is weak evidence.']
     ],
     18: [
       ['FLAGS, PENNANTS AND THE IMPULSE RULE','flag','A flag is a brief counter-trend pause after a strong impulse. The flagpole measures the prior move; the break in the impulse direction is the continuation scenario, not a guarantee.'],
