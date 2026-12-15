@@ -1,5 +1,6 @@
 name: SnapLog local OCR checks
 # CI includes exact lesson visual modules and mapping tests
+# Lesson 26–30 section mappings are included in this run.
 
 on:
   pull_request:
