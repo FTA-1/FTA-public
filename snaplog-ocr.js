@@ -181,7 +181,7 @@
     /* Prefer signed P/L on the same tagged summary row as the symbol.
        Overlapping screenshots can contain unrelated amounts; never grab the
        first currency amount from an unrelated row. */
-    if (!raw.pl && taggedSummary &&
+    if (taggedSummary &&
         /[+-]\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i.test(taggedSummary)) {
       raw.pl = taggedSummary;
     }
