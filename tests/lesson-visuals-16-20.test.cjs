@@ -69,7 +69,7 @@ test('Every visual mapping references a registered concept-specific renderer', (
       assert.ok(renderers.has(renderer), 'Lesson ' + id + ' section "' + heading + '" needs renderer ' + renderer);
     }
   }
-  assert.equal(api.renderers.length, 14);
+  assert.equal(api.renderers.length, 16);
 });
 
 test('The exact visual module loads after the existing lesson visual script', () => {
