@@ -124,3 +124,49 @@ test('preserves the exact case of a broker symbol', () => {
   const draft = sandbox.window.FTA_SNAPLOG_OCR.parse('Symbol BTCm', 90);
   assert.equal(draft.pair, 'BTCm');
 });
+
+
+test('keeps broker-reported P/L and never replaces it with a guessed price-move estimate', () => {
+  const indexSource = fs.readFileSync('index.html', 'utf8');
+  const start = indexSource.indexOf('function calcPL(){');
+  const end = indexSource.indexOf('function setDir(d){', start);
+  assert.ok(start >= 0 && end > start, 'journal P/L display functions must exist');
+  const code = indexSource.slice(start, end);
+
+  function run(pl, preserve) {
+    const fields = {};
+    ['f_ref','f_pair','f_lots','f_open','f_close','f_ot','f_ct','f_tp','f_sl','f_pl','f_reason'].forEach(id => {
+      fields[id] = { value: id === 'f_pl' ? pl : ({
+        f_ref: 'T1', f_pair: 'EURUSD', f_lots: '1',
+        f_open: '1.1000', f_close: '1.1024',
+        f_ot: '2026-12-15T09:00', f_ct: '2026-12-15T09:05',
+        f_tp: '1.1100', f_sl: '1.0900', f_reason: ''
+      }[id] || '') };
+    });
+    fields.f_calc = { textContent: '', style: {} };
+    fields.fsave = { disabled: false };
+    const sandbox = {
+      window: { FTA_SNAPLOG_PRESERVE_PL: preserve },
+      val: id => fields[id].value.trim(),
+      $: id => fields[id],
+      editId: null,
+      Number,
+      isFinite
+    };
+    vm.runInNewContext(code, sandbox);
+    sandbox.validate();
+    return fields;
+  }
+
+  const loss = run('-0.93', true);
+  assert.equal(loss.f_pl.value, '-0.93');
+  assert.match(loss.f_calc.textContent, /Broker-reported P\/L: -0\.93 USD/);
+
+  const win = run('0.55', true);
+  assert.equal(win.f_pl.value, '0.55');
+  assert.match(win.f_calc.textContent, /Broker-reported P\/L: \+0\.55 USD/);
+
+  const manual = run('', false);
+  assert.equal(manual.f_pl.value, '');
+  assert.match(manual.f_calc.textContent, /Price movement alone cannot verify realised P\/L/);
+});
