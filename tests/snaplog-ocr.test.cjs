@@ -210,7 +210,7 @@ test('prefers the signed P/L on the matching broker summary row when another tra
     '#566804617',
     '@ XAU/USD247 TP sL +0.55 USD',
     'Sell 0.01 at 3873.428 3872.879',
-    'Other trade result +240.00 USD',
+    'Profit +240.00 USD',
     'Swap 0.00 USD',
     'Commission 0.00 USD'
   ].join('\n');
