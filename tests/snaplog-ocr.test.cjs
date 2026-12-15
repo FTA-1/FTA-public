@@ -186,7 +186,7 @@ test('extracts XAU symbol, manual close reason and P/L from the broker summary r
     'Commission 0.00 USD',
     'Stop Loss 3,876.296',
     'Take Profit 3,867.268'
-  ].join('\\n');
+  ].join('\n');
 
   const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(text, 91);
   assert.equal(draft.ref, '566804617');
@@ -213,7 +213,7 @@ test('prefers the signed P/L on the matching broker summary row when another tra
     'Other trade result +240.00 USD',
     'Swap 0.00 USD',
     'Commission 0.00 USD'
-  ].join('\\n');
+  ].join('\n');
 
   const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(text, 87);
   assert.equal(draft.pair, 'XAU/USD247');
