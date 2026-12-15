@@ -152,16 +152,18 @@
       comm: findValue(lines, ['Commission', 'Comm'])
     };
 
-    /* Exness-style summary rows may place symbol and realised P/L together:
-       "@ XAU/USD247 TP SL +0.55 USD". Extract them from the same row. */
-    /* OCR may omit, split or misread TP/SL labels. Anchor on the @ symbol
-       marker first, rather than requiring a specific TP/SL token. */
+    /* Exness summary rows are frequently misread by OCR:
+       "@ XAU/USD247" can become "FF XAU/USD247". Find the instrument token
+       on a broker summary row instead of depending on the @ glyph. */
+    var symbolTokenPattern = /\b([A-Z]{2,5}\/[A-Z0-9]{3,10}|[A-Z]{6,10}[A-Z0-9]*)\b/i;
     var taggedSummaryLines = lines.filter(function (line) {
-      return /@\s*[A-Z][A-Z0-9._/-]{1,}/i.test(line);
+      return symbolTokenPattern.test(line) &&
+        (/@|^\s*F{1,2}\s+/i.test(line) || /\bTP\b|\bSL\b/i.test(line) ||
+          /[+-]\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i.test(line));
     });
     var taggedSummary = taggedSummaryLines.length === 1 ? taggedSummaryLines[0] : '';
     if (!raw.pair && taggedSummary) {
-      var symbolMatch = taggedSummary.match(/@\s*([A-Z][A-Z0-9._/-]{1,})/i);
+      var symbolMatch = taggedSummary.match(symbolTokenPattern);
       if (symbolMatch) raw.pair = symbolMatch[1];
     }
 
@@ -172,7 +174,12 @@
     }
     if (!raw.dir || !raw.lots) {
       for (var i = 0; i < lines.length; i++) {
-        var summary = lines[i].match(/^\s*(BUY|SELL)\s+([0-9][0-9.,]*)\s+AT\b/i);
+        /* Tesseract commonly reads SELL as "Sel!" or "SEI". Normalise only
+           the side token, then parse the volume and entry prices as usual. */
+        var tradeLine = lines[i].replace(/^\s*SEL[!1I](?=\s)/i, function (token) {
+          return token.replace(/SEL[!1I]/i, 'SELL');
+        });
+        var summary = tradeLine.match(/^\s*(BUY|SELL)\s+([0-9][0-9.,]*)\s+AT\b/i);
         if (summary) {
           if (!raw.dir) raw.dir = summary[1];
           if (!raw.lots) raw.lots = summary[2];
@@ -200,7 +207,11 @@
     var draft = {
       ref: raw.ref.replace(/[^\w#-]/g, ''),
       pair: clean(raw.pair),
-      dir: /\bSELL\b/i.test(raw.dir) ? 'SELL' : (/\bBUY\b/i.test(raw.dir) ? 'BUY' : ''),
+      dir: (function () {
+        var side = clean(raw.dir).toUpperCase().replace(/[!1I|]/g, 'L');
+        return /^SELL{0,2}$/.test(side) && side.length >= 3 ? 'SELL' :
+          (/^BUY$/.test(side) ? 'BUY' : '');
+      })(),
       lots: numberValue(raw.lots),
       open: numberValue(raw.open),
       close: numberValue(raw.close),
