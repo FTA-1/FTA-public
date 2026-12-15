@@ -152,6 +152,17 @@
       comm: findValue(lines, ['Commission', 'Comm'])
     };
 
+    /* Exness-style summary rows may place symbol and realised P/L together:
+       "@ XAU/USD247 TP SL +0.55 USD". Extract them from the same row. */
+    var taggedSummaryLines = lines.filter(function (line) {
+      return /@\s*[A-Z0-9][A-Z0-9._/-]*\s+(?=(?:TP|SL)\b)/i.test(line);
+    });
+    var taggedSummary = taggedSummaryLines.length === 1 ? taggedSummaryLines[0] : '';
+    if (!raw.pair && taggedSummary) {
+      var symbolMatch = taggedSummary.match(/@\s*([A-Z0-9][A-Z0-9._/-]*)\s+(?=(?:TP|SL)\b)/i);
+      if (symbolMatch) raw.pair = symbolMatch[1];
+    }
+
     /* Broker summary rows often contain "Buy 0.05 at ..." without field labels. */
     if (!raw.ref) {
       var refLine = lines.find(function (line) { return /^#\s*\d{5,}$/.test(line); });
@@ -167,16 +178,19 @@
         }
       }
     }
-    /* If the P/L label was missed, accept a signed currency amount on a non-fee row.
-       Do not use Swap or Commission rows as the trade result. */
+    /* Prefer signed P/L on the same tagged summary row as the symbol.
+       Overlapping screenshots can contain unrelated amounts; never grab the
+       first currency amount from an unrelated row. */
+    if (!raw.pl && taggedSummary &&
+        /[+-]\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i.test(taggedSummary)) {
+      raw.pl = taggedSummary;
+    }
     if (!raw.pl) {
-      for (var p = 0; p < lines.length; p++) {
-        if (/^\s*(?:swap|commission|comm)\b/i.test(lines[p])) continue;
-        if (/[+-]\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i.test(lines[p])) {
-          raw.pl = lines[p];
-          break;
-        }
-      }
+      var plCandidates = lines.filter(function (line) {
+        return !/^\s*(?:swap|commission|comm)\b/i.test(line) &&
+          /[+-]\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i.test(line);
+      });
+      if (plCandidates.length === 1) raw.pl = plCandidates[0];
     }
     var currencyMatch = raw.pl.match(/[+-]?\s*[\d.,]+\s*([A-Z]{3,5})\b/i);
     var draft = {
@@ -190,7 +204,7 @@
       ct: dateValue(raw.ct),
       closedBy: /\bSL\b|STOP\s*LOSS/i.test(raw.closedBy) ? 'SL' :
         (/\bTP\b|TAKE\s*PROFIT/i.test(raw.closedBy) ? 'TP' :
-          (/\bMANUAL\b/i.test(raw.closedBy) ? 'MANUAL' : '')),
+          (/\b(?:MANUAL|USER|CLIENT|TRADER)\b/i.test(raw.closedBy) ? 'MANUAL' : '')),
       tp: numberValue(raw.tp),
       sl: numberValue(raw.sl),
       pl: numberValue(raw.pl),
