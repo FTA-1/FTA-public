@@ -32,7 +32,7 @@ test('Lessons 16–20 have exact section-to-concept visual mappings', () => {
     17: [
       'THE CLASSIC REVERSAL SHAPES',
       'NECKLINES, CONFIRMATION AND TARGETS',
-      'CONTEXT DECIDES THE PATTERN’S WORTH'
+      'CONTEXT DECIDES THE PATTERN'S WORTH'
     ],
     18: [
       'FLAGS, PENNANTS AND THE IMPULSE RULE',
