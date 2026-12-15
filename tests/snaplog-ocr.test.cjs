@@ -243,3 +243,34 @@ test('extracts broker P/L when OCR includes a currency symbol before the amount'
   assert.equal(draft.pl, '0.55');
   assert.equal(draft.plCurrency, 'USD');
 });
+
+test('extracts XAU symbol, SELL side and volume when OCR reads @ as FF and SELL as Sel!', () => {
+  const text = [
+    '#566804024',
+    'FF XAU/USD247 TP SL -0.93 USD',
+    'Sel! 0.01 at 3872.891 3873.820',
+    'Open Price 3872.891',
+    'Close Price 3873.820',
+    'Open time 14 Nov 2026 05:37:14',
+    'Close time 14 Nov 2026 05:46:14',
+    'Closed by (User)',
+    'Swap 0.00 USD',
+    'Commission 0.00 USD',
+    'Stop Loss 3,877.759',
+    'Take Profit 3,863.731'
+  ].join('\\n');
+
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(text, 88);
+  assert.equal(draft.ref, '566804024');
+  assert.equal(draft.pair, 'XAU/USD247');
+  assert.equal(draft.dir, 'SELL');
+  assert.equal(draft.lots, '0.01');
+  assert.equal(draft.open, '3872.891');
+  assert.equal(draft.close, '3873.820');
+  assert.equal(draft.pl, '-0.93');
+  assert.equal(draft.plCurrency, 'USD');
+  assert.equal(draft.closedBy, 'MANUAL');
+  assert.equal(draft.sl, '3877.759');
+  assert.equal(draft.tp, '3863.731');
+  assert.deepEqual(Array.from(draft.missing), []);
+});
