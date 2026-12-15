@@ -47,6 +47,8 @@ jobs:
           node --check lesson-visuals-26-30.js
           node --check lesson-visuals-31-35.js
           node --check lesson-visuals-36-40.js
+          node --check lesson-visuals-41-45.js
+          node --check tests/lesson-visuals-41-45.test.cjs
           node --check tests/lesson-visuals-36-40.test.cjs
           node --check tests/lesson-visuals-31-35.test.cjs
           node --check tests/lesson-visuals-26-30.test.cjs
