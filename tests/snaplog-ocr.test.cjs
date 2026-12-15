@@ -258,7 +258,7 @@ test('extracts XAU symbol, SELL side and volume when OCR reads @ as FF and SELL 
     'Commission 0.00 USD',
     'Stop Loss 3,877.759',
     'Take Profit 3,863.731'
-  ].join('\\n');
+  ].join('\n');
 
   const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(text, 88);
   assert.equal(draft.ref, '566804024');
