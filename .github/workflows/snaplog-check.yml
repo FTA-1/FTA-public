@@ -43,6 +43,8 @@ jobs:
           node --check academy-visuals.js
           node --check lesson-visuals-16-20.js
           node --check lesson-visuals-21-25.js
+          node --check lesson-visuals-26-30.js
+          node --check tests/lesson-visuals-26-30.test.cjs
           node --check tests/lesson-visuals-21-25.test.cjs
           node --check tests/lesson-visuals-16-20.test.cjs
           node --check tests/snaplog-ocr.test.cjs
