@@ -181,9 +181,9 @@
     /* Prefer signed P/L on the same tagged summary row as the symbol.
        Overlapping screenshots can contain unrelated amounts; never grab the
        first currency amount from an unrelated row. */
-    if (taggedSummary &&
-        /[+-]\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i.test(taggedSummary)) {
-      raw.pl = taggedSummary;
+    if (taggedSummary) {
+      var summaryPLMatch = taggedSummary.match(/[+-]\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i);
+      if (summaryPLMatch) raw.pl = summaryPLMatch[0];
     }
     if (!raw.pl) {
       var plCandidates = lines.filter(function (line) {
