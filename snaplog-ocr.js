@@ -157,11 +157,11 @@
     /* OCR may omit, split or misread TP/SL labels. Anchor on the @ symbol
        marker first, rather than requiring a specific TP/SL token. */
     var taggedSummaryLines = lines.filter(function (line) {
-      return /@\\s*[A-Z][A-Z0-9._/-]{1,}/i.test(line);
+      return /@\s*[A-Z][A-Z0-9._/-]{1,}/i.test(line);
     });
     var taggedSummary = taggedSummaryLines.length === 1 ? taggedSummaryLines[0] : '';
     if (!raw.pair && taggedSummary) {
-      var symbolMatch = taggedSummary.match(/@\\s*([A-Z][A-Z0-9._/-]{1,})/i);
+      var symbolMatch = taggedSummary.match(/@\s*([A-Z][A-Z0-9._/-]{1,})/i);
       if (symbolMatch) raw.pair = symbolMatch[1];
     }
 
@@ -183,7 +183,7 @@
     /* Prefer signed P/L on the same tagged summary row as the symbol.
        Overlapping screenshots can contain unrelated amounts; never grab the
        first currency amount from an unrelated row. */
-    var signedMoneyPattern = /[+-]\\s*[$€£R]?\\s*[0-9][0-9.,]*\\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\\b/i;
+    var signedMoneyPattern = /[+-]\s*[$€£R]?\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
     if (taggedSummary) {
       var summaryPLMatch = taggedSummary.match(signedMoneyPattern);
       if (summaryPLMatch) raw.pl = summaryPLMatch[0];
@@ -192,7 +192,7 @@
       /* Broker P/L can wrap onto another OCR line. Accept it only when exactly
          one signed currency amount exists outside swap/commission lines. */
       var plCandidates = lines.filter(function (line) {
-        return !/^\\s*(?:swap|commission|comm)\\b/i.test(line) && signedMoneyPattern.test(line);
+        return !/^\s*(?:swap|commission|comm)\b/i.test(line) && signedMoneyPattern.test(line);
       });
       if (plCandidates.length === 1) raw.pl = plCandidates[0];
     }
