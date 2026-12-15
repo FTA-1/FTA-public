@@ -142,7 +142,7 @@
  const plans={
  51:[
   ['VOLUME AT PRICE VS. VOLUME AT TIME','volumeCompare','Volume bars show activity per candle. Volume Profile rearranges volume by price level across a chosen period.'],
-  ['POINT OF CONTROL AND VALUE AREA','pocValue','The POC is the profile price with the greatest recorded volume. The value area is a selected range around the profile's highest activity.'],
+  ['POINT OF CONTROL AND VALUE AREA','pocValue',"The POC is the profile price with the greatest recorded volume. The value area is a selected range around the profile's highest activity."],
   ['HOW INSTITUTIONS USE THE PROFILE','nodes','High-volume nodes and low-volume nodes can help describe acceptance and rejection areas. They do not reveal every participant’s intent.'],
   ['PROFILE AND YOUR SETUP FORMULA','setup','Use profile levels as possible location context, then require higher-timeframe bias, a price trigger and a defined risk plan.']
  ],
