@@ -170,3 +170,53 @@ test('keeps broker-reported P/L and never replaces it with a guessed price-move 
   assert.equal(manual.f_pl.value, '');
   assert.match(manual.f_calc.textContent, /Price movement alone cannot verify realised P\/L/);
 });
+
+
+test('extracts XAU symbol, manual close reason and P/L from the broker summary row', () => {
+  const text = [
+    '#566804617',
+    '@ XAU/USD247 TP sL +0.55 USD',
+    'Sell 0.01 at 3873.428 3872.879',
+    'Open Price 3873.428',
+    'Close Price 3872.879',
+    'Open time 14 Nov 2026 05:38:57',
+    'Close time 14 Nov 2026 05:45:53',
+    'Closed by ‘User',
+    'Swap 0.00 USD',
+    'Commission 0.00 USD',
+    'Stop Loss 3,876.296',
+    'Take Profit 3,867.268'
+  ].join('\n');
+
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(text, 91);
+  assert.equal(draft.ref, '566804617');
+  assert.equal(draft.pair, 'XAU/USD247');
+  assert.equal(draft.dir, 'SELL');
+  assert.equal(draft.lots, '0.01');
+  assert.equal(draft.open, '3873.428');
+  assert.equal(draft.close, '3872.879');
+  assert.equal(draft.closedBy, 'MANUAL');
+  assert.equal(draft.pl, '0.55');
+  assert.equal(draft.plCurrency, 'USD');
+  assert.equal(draft.swap, '0.00');
+  assert.equal(draft.comm, '0.00');
+  assert.equal(draft.sl, '3876.296');
+  assert.equal(draft.tp, '3867.268');
+  assert.deepEqual(Array.from(draft.missing), []);
+});
+
+test('prefers the signed P/L on the matching broker summary row when another trade overlaps', () => {
+  const text = [
+    '#566804617',
+    '@ XAU/USD247 TP sL +0.55 USD',
+    'Sell 0.01 at 3873.428 3872.879',
+    'Profit +240.00 USD',
+    'Swap 0.00 USD',
+    'Commission 0.00 USD'
+  ].join('\n');
+
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(text, 87);
+  assert.equal(draft.pair, 'XAU/USD247');
+  assert.equal(draft.pl, '0.55');
+  assert.equal(draft.plCurrency, 'USD');
+});
