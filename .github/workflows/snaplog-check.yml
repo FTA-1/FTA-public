@@ -2,6 +2,7 @@ name: SnapLog local OCR checks
 # CI includes exact lesson visual modules and mapping tests
 # Lesson 26–30 section mappings are included in this run.
 # Lesson 51–55 syntax and mapping checks are included in this run.
+# Global audit expects 176 mapped sections across Lessons 16–65.
 
 on:
   pull_request:
@@ -54,6 +55,7 @@ jobs:
           node --check lesson-visuals-56-60.js
           node --check lesson-visuals-61-65.js
           node --check tests/lesson-visuals-61-65.test.cjs
+          node --check tests/lesson-visuals-all.test.cjs
           node --check tests/lesson-visuals-56-60.test.cjs
           node --check tests/lesson-visuals-51-55.test.cjs
           node --check tests/lesson-visuals-46-50.test.cjs
