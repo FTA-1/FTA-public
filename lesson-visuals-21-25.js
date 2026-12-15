@@ -49,7 +49,12 @@
       'Avoiding analysis paralysis by waiting for a defined trigger'
     ),
     priceLeader:()=>svg(
-      '<path d="M20 120 L70 88 L112 102 L158 60 L204 82 L250 42 L318 54" fill="none" stroke="'+C.white+'" stroke-width="2.5"/>'+\n      '<path d="M20 132 Q90 118 150 102 T318 82" fill="none" stroke="'+C.gold+'" stroke-width="2"/>'+\n      tx(30,24,'PRICE • leads the move',C.white,9)+tx(246,76,'Indicator • lags',C.gold,9)+tx(170,150,'Read price structure first; indicators are secondary',C.muted,8,'middle'),\n      'Price action compared with a lagging indicator'\n    ),\n    impulseCorrection:()=>svg(
+      '<path d="M20 120 L70 88 L112 102 L158 60 L204 82 L250 42 L318 54" fill="none" stroke="'+C.white+'" stroke-width="2.5"/>'+
+      '<path d="M20 132 Q90 118 150 102 T318 82" fill="none" stroke="'+C.gold+'" stroke-width="2"/>'+
+      tx(30,24,'PRICE • leads the move',C.white,9)+tx(246,76,'Indicator • lags',C.gold,9)+tx(170,150,'Read price structure first; indicators are secondary',C.muted,8,'middle'),
+      'Price action compared with a lagging indicator'
+    ),
+    impulseCorrection:()=>svg(
       '<path d="M22 126 L80 46 L112 76 L166 30 L204 68 L260 20 L316 58" fill="none" stroke="'+C.green+'" stroke-width="2.5"/>'+
       '<path d="M80 46 L112 76 M166 30 L204 68 M260 20 L316 58" stroke="'+C.red+'" stroke-width="3"/>'+
       tx(50,22,'Impulse',C.green,9)+tx(124,92,'Correction',C.red,9)+tx(190,17,'Impulse',C.green,9)+tx(240,94,'Correction',C.red,9)+
