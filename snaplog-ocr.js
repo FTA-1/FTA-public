@@ -155,7 +155,7 @@
     /* Exness summary rows are frequently misread by OCR:
        "@ XAU/USD247" can become "FF XAU/USD247". Find the instrument token
        on a broker summary row instead of depending on the @ glyph. */
-    var symbolTokenPattern = /\b([A-Z]{2,5}\/[A-Z0-9]{3,10}|[A-Z]{6,10}[A-Z0-9]*)\b/i;
+    var symbolTokenPattern = /\b(BTC|ETH|[A-Z]{2,5}\/[A-Z0-9]{3,10}|[A-Z]{6,10}[A-Z0-9]*)\b/i;
     var taggedSummaryLines = lines.filter(function (line) {
       return symbolTokenPattern.test(line) &&
         (/@|^\s*F{1,2}\s+/i.test(line) || /\bTP\b|\bSL\b/i.test(line) ||
@@ -251,17 +251,51 @@
 
   function recognize(file, onProgress) {
     return getWorker(onProgress).then(function (worker) {
-      return worker.recognize(file);
+      return worker.recognize(file).then(function (fullResult) {
+        var fullData = fullResult && fullResult.data ? fullResult.data : {};
+        var fullText = fullData.text || '';
+        /* Re-read the broker summary strip enlarged. Do not invent a symbol
+           if neither OCR pass can identify it. */
+        if (typeof window.createImageBitmap !== 'function' || !document.createElement) {
+          return { text: fullText, confidence: fullData.confidence || 0 };
+        }
+        return window.createImageBitmap(file).then(function (bitmap) {
+          var cropHeight = Math.max(1, Math.floor(bitmap.height * 0.20));
+          var scale = Math.min(2, 4096 / Math.max(1, bitmap.width));
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(cropHeight * scale));
+          var context = canvas.getContext('2d');
+          if (!context) {
+            if (bitmap.close) bitmap.close();
+            return { text: fullText, confidence: fullData.confidence || 0 };
+          }
+          context.filter = 'grayscale(1) invert(1) contrast(1.35)';
+          context.drawImage(bitmap, 0, 0, bitmap.width, cropHeight,
+            0, 0, canvas.width, canvas.height);
+          if (bitmap.close) bitmap.close();
+          return worker.recognize(canvas, { tessedit_pageseg_mode: 11 }).then(function (headerResult) {
+            var headerData = headerResult && headerResult.data ? headerResult.data : {};
+            var headerText = headerData.text || '';
+            return {
+              text: fullText + (headerText ? '\n' + headerText : ''),
+              confidence: fullData.confidence || 0
+            };
+          }).catch(function () {
+            return { text: fullText, confidence: fullData.confidence || 0 };
+          });
+        }).catch(function () {
+          return { text: fullText, confidence: fullData.confidence || 0 };
+        });
+      });
     }).then(function (result) {
-      var data = result && result.data ? result.data : {};
       return {
-        text: data.text || '',
-        confidence: data.confidence || 0,
-        draft: parse(data.text || '', data.confidence || 0)
+        text: result.text || '',
+        confidence: result.confidence || 0,
+        draft: parse(result.text || '', result.confidence || 0)
       };
     });
   }
-
   window.FTA_SNAPLOG_OCR = {
     recognize: recognize,
     parse: parse,
