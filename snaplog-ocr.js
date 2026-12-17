@@ -183,12 +183,43 @@
     var taggedSummaryLines = lines.filter(function (line) {
       return symbolTokenPattern.test(line) &&
         (/@|^\s*F{1,2}\s+/i.test(line) || /\bTP\b|\bSL\b/i.test(line) ||
-          /[+-]\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i.test(line));
+          /[+-]?\s*[$€£R]?\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i.test(line));
     });
-    var taggedSummary = taggedSummaryLines.length === 1 ? taggedSummaryLines[0] : '';
-    if (!raw.pair && taggedSummary) {
-      var symbolMatch = taggedSummary.match(symbolTokenPattern);
-      if (symbolMatch) raw.pair = symbolMatch[1];
+
+    /* Full-image and enlarged-header OCR are two readings of the SAME trade.
+       Collapse repeated symbol/P-L values across passes instead of requiring
+       exactly one matching line. Keep genuinely different values unresolved. */
+    var taggedSymbols = [];
+    var taggedPLCandidates = [];
+    var summaryMoneyPattern = /[+-]?\s*[$€£R]?\s*[0-9][0-9.,]*\s*(USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
+    taggedSummaryLines.forEach(function (line) {
+      var symbolMatch = line.match(symbolTokenPattern);
+      if (symbolMatch) taggedSymbols.push(symbolMatch[1]);
+      var moneyMatch = line.match(summaryMoneyPattern);
+      if (moneyMatch) {
+        var amount = numberValue(moneyMatch[0]);
+        var currency = moneyMatch[1].toUpperCase();
+        if (amount) taggedPLCandidates.push({ value: amount, currency: currency });
+      }
+    });
+    var distinctSymbols = taggedSymbols.filter(function (value, index, all) {
+      return all.indexOf(value) === index;
+    });
+    if (!raw.pair && distinctSymbols.length === 1) raw.pair = distinctSymbols[0];
+    else if (!raw.pair && distinctSymbols.length > 1) {
+      reviewFlags.push('Multiple symbol readings were found. Confirm the instrument from the screenshot.');
+    }
+
+    var distinctSummaryPL = taggedPLCandidates.filter(function (candidate, index, all) {
+      return all.findIndex(function (other) {
+        return other.value === candidate.value && other.currency === candidate.currency;
+      }) === index;
+    });
+    var summaryPLConflict = distinctSummaryPL.length > 1;
+    if (distinctSummaryPL.length === 1) raw.pl = distinctSummaryPL[0].value + ' ' + distinctSummaryPL[0].currency;
+    else if (summaryPLConflict) {
+      raw.pl = '';
+      reviewFlags.push('Multiple P/L readings were found across OCR lines. Confirm the broker-reported amount and sign from the screenshot.');
     }
 
     /* Broker summary rows often contain "Buy 0.05 at ..." without field labels. */
@@ -211,24 +242,28 @@
         }
       }
     }
-    /* Prefer signed P/L on the same tagged summary row as the symbol.
-       Overlapping screenshots can contain unrelated amounts; never grab the
-       first currency amount from an unrelated row. */
-    var signedMoneyPattern = /[+-]\s*[$€£R]?\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
-    if (taggedSummary) {
-      var summaryPLMatch = taggedSummary.match(signedMoneyPattern);
-      if (summaryPLMatch) raw.pl = summaryPLMatch[0];
-    }
-    if (!raw.pl) {
-      /* Broker P/L can wrap onto another OCR line. Accept it only when exactly
-         one signed currency amount exists outside swap/commission lines. */
-      var moneyPattern = /[+-]?\s*[$€£R]?\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
-      var plCandidates = lines.filter(function (line) {
-        return !/^\s*(?:swap|commission|comm)\b/i.test(line) &&
-          moneyPattern.test(line) && !/^\s*(?:open|close)\s*(?:price|time)\b/i.test(line);
+    if (!raw.pl && !summaryPLConflict) {
+      /* P/L may wrap onto another OCR line or be repeated by the two OCR
+         passes. Compare normalized amount+currency, not raw line count. */
+      var moneyPattern = /[+-]?\s*[$€£R]?\s*[0-9][0-9.,]*\s*(USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
+      var plCandidates = [];
+      lines.forEach(function (line) {
+        if (/^\s*(?:swap|commission|comm)\b/i.test(line) ||
+            /^\s*(?:open|close)\s*(?:price|time)\b/i.test(line)) return;
+        var match = line.match(moneyPattern);
+        if (!match) return;
+        var amount = numberValue(match[0]);
+        if (amount) plCandidates.push({ value: amount, currency: match[1].toUpperCase() });
       });
-      if (plCandidates.length === 1) raw.pl = plCandidates[0];
-      else if (plCandidates.length > 1) reviewFlags.push('Multiple P/L readings were found across OCR lines. Confirm the broker-reported amount and sign from the screenshot.');
+      var distinctPL = plCandidates.filter(function (candidate, index, all) {
+        return all.findIndex(function (other) {
+          return other.value === candidate.value && other.currency === candidate.currency;
+        }) === index;
+      });
+      if (distinctPL.length === 1) raw.pl = distinctPL[0].value + ' ' + distinctPL[0].currency;
+      else if (distinctPL.length > 1) {
+        reviewFlags.push('Multiple P/L readings were found across OCR lines. Confirm the broker-reported amount and sign from the screenshot.');
+      }
     }
     var currencyMatch = raw.pl.match(/[+-]?\s*[\d.,]+\s*([A-Z]{3,5})\b/i);
     var draft = {

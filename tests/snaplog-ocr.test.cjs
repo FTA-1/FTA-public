@@ -329,3 +329,32 @@ test('flags conflicting positive and negative P/L OCR passes instead of choosing
   assert.equal(draft.pl, '');
   assert.ok(draft.reviewFlags.some(flag => /Multiple P\/L readings/.test(flag)));
 });
+
+
+test('collapses duplicate full-image and header OCR summary readings without blanking symbol or P/L', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse([
+    '#566804024',
+    'FF XAU/USD247 TP SL -0.93 USD',
+    'Sel! 0.01 at 3872.891 3873.820',
+    'FF XAU/USD247 TP SL -0.93 USD',
+    'XAU/USD247 TP SL -0.93 USD'
+  ].join('\n'), 88);
+  assert.equal(draft.pair, 'XAU/USD247');
+  assert.equal(draft.dir, 'SELL');
+  assert.equal(draft.lots, '0.01');
+  assert.equal(draft.pl, '-0.93');
+  assert.equal(draft.plCurrency, 'USD');
+  assert.deepEqual(Array.from(draft.reviewFlags), []);
+});
+
+test('keeps symbol but blanks P/L when duplicate OCR summary passes disagree on sign', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse([
+    '#584729589',
+    'BTC TP SL -5.41 USD',
+    'BTC TP SL 5.41 USD',
+    'Buy 0.05 at 63385.52 63277.30'
+  ].join('\n'), 88);
+  assert.equal(draft.pair, 'BTC');
+  assert.equal(draft.pl, '');
+  assert.ok(draft.reviewFlags.some(flag => flag.includes('Multiple P/L readings')));
+});
