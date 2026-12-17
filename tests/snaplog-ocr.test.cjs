@@ -307,7 +307,7 @@ test('extracts standalone BTC from the isolated header OCR pass', () => {
 });
 
 test('preserves seconds and parses named-month broker timestamps', () => {
-  const a = sandbox.window.FTA_SNAPLOG_OCR.parse('Open time 19 Nov 2026 17:16:13\\nClose time Nov 19, 2026 5:19:12 PM', 90);
+  const a = sandbox.window.FTA_SNAPLOG_OCR.parse('Open time 19 Nov 2026 17:16:13\nClose time Nov 19, 2026 5:19:12 PM', 90);
   assert.equal(a.ot, '2026-11-19T17:16:13');
   assert.equal(a.ct, '2026-11-19T17:19:12');
 });
