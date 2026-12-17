@@ -327,5 +327,5 @@ test('flags conflicting positive and negative P/L OCR passes instead of choosing
     'Close Price 63277.30'
   ].join('\n'), 80);
   assert.equal(draft.pl, '');
-  assert.ok(draft.reviewFlags.some(flag => /signed P\/L readings/.test(flag)));
+  assert.ok(draft.reviewFlags.some(flag => /Multiple P\/L readings/.test(flag)));
 });
