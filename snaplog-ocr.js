@@ -216,7 +216,7 @@
       }) === index;
     });
     var summaryPLConflict = distinctSummaryPL.length > 1;
-    if (distinctSummaryPL.length === 1) raw.pl = distinctSummaryPL[0].value;
+    if (distinctSummaryPL.length === 1) raw.pl = distinctSummaryPL[0].value + ' ' + distinctSummaryPL[0].currency;
     else if (summaryPLConflict) {
       raw.pl = '';
       reviewFlags.push('Multiple P/L readings were found across OCR lines. Confirm the broker-reported amount and sign from the screenshot.');
@@ -260,7 +260,7 @@
           return other.value === candidate.value && other.currency === candidate.currency;
         }) === index;
       });
-      if (distinctPL.length === 1) raw.pl = distinctPL[0].value;
+      if (distinctPL.length === 1) raw.pl = distinctPL[0].value + ' ' + distinctPL[0].currency;
       else if (distinctPL.length > 1) {
         reviewFlags.push('Multiple P/L readings were found across OCR lines. Confirm the broker-reported amount and sign from the screenshot.');
       }
