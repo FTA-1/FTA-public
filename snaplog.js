@@ -314,7 +314,6 @@
       return;
     }
     if (!d.plCurrency && !window.confirm('The screenshot currency was not clearly identified. The existing journal field is USD. Confirm that this trade P/L is in USD before continuing.')) return;
-    if (d.timeSecondsPresent && !window.confirm('The journal stores times only to the minute. The seconds shown in the screenshot will be lost. Continue?')) return;
     if (!/^(BUY|SELL)$/i.test(d.dir)) {
       window.alert('Direction must be BUY or SELL.');
       return;

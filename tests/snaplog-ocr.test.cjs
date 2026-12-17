@@ -32,8 +32,8 @@ test('parses the supplied Exness-style closed trade without changing the symbol'
   assert.equal(draft.lots, '0.05');
   assert.equal(draft.open, '46893.79');
   assert.equal(draft.close, '46753.71');
-  assert.equal(draft.ot, '2026-12-08T04:52');
-  assert.equal(draft.ct, '2026-12-08T05:00');
+  assert.equal(draft.ot, '2026-12-08T04:52:44');
+  assert.equal(draft.ct, '2026-12-08T05:00:13');
   assert.equal(draft.closedBy, 'SL');
   assert.equal(draft.sl, '46753.71');
   assert.equal(draft.tp, '47193.71');
@@ -112,8 +112,8 @@ test('extracts ticket, direction, volume and signed P/L from an unlabeled broker
   assert.equal(draft.plCurrency, 'USD');
   assert.equal(draft.open, '46893.79');
   assert.equal(draft.close, '46753.71');
-  assert.equal(draft.ot, '2026-12-08T04:52');
-  assert.equal(draft.ct, '2026-12-08T05:00');
+  assert.equal(draft.ot, '2026-12-08T04:52:44');
+  assert.equal(draft.ct, '2026-12-08T05:00:13');
   assert.equal(draft.closedBy, 'SL');
   assert.equal(draft.sl, '46753.71');
   assert.equal(draft.tp, '47193.71');
@@ -304,4 +304,15 @@ test('extracts standalone BTC from the isolated header OCR pass', () => {
   assert.equal(draft.sl, '63277.30');
   assert.equal(draft.tp, '63617.30');
   assert.deepEqual(Array.from(draft.missing), []);
+});
+
+test('preserves seconds and parses named-month broker timestamps', () => {
+  const a = sandbox.window.FTA_SNAPLOG_OCR.parse('Open time 19 Nov 2026 17:16:13\nClose time Nov 19, 2026 5:19:12 PM', 90);
+  assert.equal(a.ot, '2026-11-19T17:16:13');
+  assert.equal(a.ct, '2026-11-19T17:19:12');
+});
+test('does not guess ambiguous numeric broker dates', () => {
+  const a = sandbox.window.FTA_SNAPLOG_OCR.parse('Open time 11/12/2026 09:10:11', 90);
+  assert.equal(a.ot, '');
+  assert.ok(a.missing.includes('ot'));
 });
