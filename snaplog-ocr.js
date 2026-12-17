@@ -116,21 +116,44 @@
 
   function dateValue(value) {
     if (!value) return '';
-    var s = clean(value);
-    var m = s.match(/(\d{4})[./-](\d{1,2})[./-](\d{1,2})[ T,]+(\d{1,2}):(\d{2})(?::\d{2})?/);
-    if (m) return m[1] + '-' + String(m[2]).padStart(2, '0') + '-' +
-      String(m[3]).padStart(2, '0') + 'T' + String(m[4]).padStart(2, '0') + ':' + m[5];
-    m = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::\d{2})?/);
-    if (m) return m[3] + '-' + String(m[2]).padStart(2, '0') + '-' +
-      String(m[1]).padStart(2, '0') + 'T' + String(m[4]).padStart(2, '0') + ':' + m[5];
-    var months = {jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
-    m = s.match(/(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::\d{2})?/i);
-    if (m) return m[3] + '-' + months[m[2].slice(0, 3).toLowerCase()] + '-' +
-      String(m[1]).padStart(2, '0') + 'T' + String(m[4]).padStart(2, '0') + ':' + m[5];
-    m = s.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::\d{2})?/i);
-    if (m) return m[3] + '-' + months[m[1].slice(0, 3).toLowerCase()] + '-' +
-      String(m[2]).padStart(2, '0') + 'T' + String(m[4]).padStart(2, '0') + ':' + m[5];
-    return '';
+    var s = clean(value).replace(/^[('"]+|[)'",]+$/g, '').trim();
+    var date = null, time = null, m;
+    var months = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+    function make(y, mo, d, hh, mm, ss, ampm) {
+      y = Number(y); mo = Number(mo); d = Number(d);
+      hh = Number(hh); mm = Number(mm); ss = Number(ss || 0);
+      if (ampm) {
+        if (hh < 1 || hh > 12) return '';
+        if (ampm.toUpperCase() === 'AM') hh = hh === 12 ? 0 : hh;
+        else hh = hh === 12 ? 12 : hh + 12;
+      }
+      if (y < 1000 || mo < 1 || mo > 12 || d < 1 || hh < 0 || hh > 23 || mm < 0 || mm > 59 || ss < 0 || ss > 59) return '';
+      var check = new Date(Date.UTC(y, mo - 1, d));
+      if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) return '';
+      return String(y).padStart(4,'0')+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')+
+        'T'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+    }
+    var timeRe = /(?:^|[ T,]+)(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?\s*$/i;
+    var tm = s.match(timeRe);
+    if (!tm) return '';
+    time = {h:tm[1],m:tm[2],s:tm[3] || '00',ap:tm[4] || ''};
+    var ds = s.slice(0, tm.index).trim().replace(/[T,]+$/,'').trim();
+    if ((m = ds.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/))) {
+      date = {y:m[1],mo:m[2],d:m[3]};
+    } else if ((m = ds.match(/^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})$/))) {
+      date = {y:m[3],mo:months[m[2].slice(0,3).toLowerCase()],d:m[1]};
+    } else if ((m = ds.match(/^([A-Za-z]{3,})\s+(\d{1,2}),?\s+(\d{4})$/))) {
+      date = {y:m[3],mo:months[m[1].slice(0,3).toLowerCase()],d:m[2]};
+    } else if ((m = ds.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/))) {
+      var a=Number(m[1]), b=Number(m[2]);
+      /* Resolve only when one component cannot be a month. Otherwise do not
+         guess between DD/MM and MM/DD; let the trader confirm the date. */
+      if (a > 12 && b <= 12) date = {y:m[3],mo:b,d:a};
+      else if (b > 12 && a <= 12) date = {y:m[3],mo:a,d:b};
+      else return '';
+    }
+    if (!date || !date.mo) return '';
+    return make(date.y,date.mo,date.d,time.h,time.m,time.s,time.ap);
   }
 
   function parse(text, confidence) {
