@@ -182,8 +182,8 @@
     var symbolTokenPattern = /\b([A-Z]{2,5}\/[A-Z0-9]{3,10}|BTC|ETH|XAU|XAG|(?:EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY|ZAR){2}[A-Z0-9]*)\b/i;
     var taggedSummaryLines = lines.filter(function (line) {
       return symbolTokenPattern.test(line) &&
-        (/@|^\\s*F{1,2}\\s+/i.test(line) || /\\bTP\\b|\\bSL\\b/i.test(line) ||
-          /[+-]?\\s*[$€£R]?\\s*[0-9][0-9.,]*\\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\\b/i.test(line));
+        (/@|^\s*F{1,2}\s+/i.test(line) || /\bTP\b|\bSL\b/i.test(line) ||
+          /[+-]?\s*[$€£R]?\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i.test(line));
     });
 
     /* Full-image and enlarged-header OCR are two readings of the SAME trade.
@@ -191,7 +191,7 @@
        exactly one matching line. Keep genuinely different values unresolved. */
     var taggedSymbols = [];
     var taggedPLCandidates = [];
-    var summaryMoneyPattern = /[+-]?\\s*[$€£R]?\\s*[0-9][0-9.,]*\\s*(USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\\b/i;
+    var summaryMoneyPattern = /[+-]?\s*[$€£R]?\s*[0-9][0-9.,]*\s*(USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
     taggedSummaryLines.forEach(function (line) {
       var symbolMatch = line.match(symbolTokenPattern);
       if (symbolMatch) taggedSymbols.push(symbolMatch[1]);
@@ -241,22 +241,14 @@
         }
       }
     }
-    /* Prefer signed P/L on the same tagged summary row as the symbol.
-       Overlapping screenshots can contain unrelated amounts; never grab the
-       first currency amount from an unrelated row. */
-    var signedMoneyPattern = /[+-]\s*[$€£R]?\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
-    if (taggedSummary) {
-      var summaryPLMatch = taggedSummary.match(signedMoneyPattern);
-      if (summaryPLMatch) raw.pl = summaryPLMatch[0];
-    }
     if (!raw.pl && !summaryPLConflict) {
       /* P/L may wrap onto another OCR line or be repeated by the two OCR
          passes. Compare normalized amount+currency, not raw line count. */
-      var moneyPattern = /[+-]?\\s*[$€£R]?\\s*[0-9][0-9.,]*\\s*(USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\\b/i;
+      var moneyPattern = /[+-]?\s*[$€£R]?\s*[0-9][0-9.,]*\s*(USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
       var plCandidates = [];
       lines.forEach(function (line) {
-        if (/^\\s*(?:swap|commission|comm)\\b/i.test(line) ||
-            /^\\s*(?:open|close)\\s*(?:price|time)\\b/i.test(line)) return;
+        if (/^\s*(?:swap|commission|comm)\b/i.test(line) ||
+            /^\s*(?:open|close)\s*(?:price|time)\b/i.test(line)) return;
         var match = line.match(moneyPattern);
         if (!match) return;
         var amount = numberValue(match[0]);
