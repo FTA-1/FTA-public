@@ -316,3 +316,16 @@ test('does not guess ambiguous numeric broker dates', () => {
   assert.equal(a.ot, '');
   assert.ok(a.missing.includes('ot'));
 });
+
+test('flags conflicting positive and negative P/L OCR passes instead of choosing a sign', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse([
+    '#584729589',
+    '@ sic si -5.41 USD',
+    '@ src si 5.41 USD',
+    'Buy 0.05 at 63385.52 63277.30',
+    'Open Price 63385.52',
+    'Close Price 63277.30'
+  ].join('\n'), 80);
+  assert.equal(draft.pl, '');
+  assert.ok(draft.reviewFlags.some(flag => /signed P\/L readings/.test(flag)));
+});
