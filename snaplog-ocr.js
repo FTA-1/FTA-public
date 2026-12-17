@@ -158,6 +158,7 @@
 
   function parse(text, confidence) {
     var lines = linesOf(text);
+    var reviewFlags = [];
     var raw = {
       ref: findValue(lines, ['Ticket(?: number)?', 'Deal(?: number)?', 'Order(?: number)?', 'Position(?: id)?', 'Reference']),
       pair: findValue(lines, ['Symbol', 'Instrument', 'Market']),
@@ -221,10 +222,13 @@
     if (!raw.pl) {
       /* Broker P/L can wrap onto another OCR line. Accept it only when exactly
          one signed currency amount exists outside swap/commission lines. */
+      var moneyPattern = /[+-]?\s*[$€£R]?\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
       var plCandidates = lines.filter(function (line) {
-        return !/^\s*(?:swap|commission|comm)\b/i.test(line) && signedMoneyPattern.test(line);
+        return !/^\s*(?:swap|commission|comm)\b/i.test(line) &&
+          moneyPattern.test(line) && !/^\s*(?:open|close)\s*(?:price|time)\b/i.test(line);
       });
       if (plCandidates.length === 1) raw.pl = plCandidates[0];
+      else if (plCandidates.length > 1) reviewFlags.push('Multiple P/L readings were found across OCR lines. Confirm the broker-reported amount and sign from the screenshot.');
     }
     var currencyMatch = raw.pl.match(/[+-]?\s*[\d.,]+\s*([A-Z]{3,5})\b/i);
     var draft = {
@@ -253,6 +257,7 @@
       tf: '',
       confidence: Number(confidence) || 0,
       missing: [],
+      reviewFlags: reviewFlags,
       rawText: String(text || '')
     };
     ['ref','pair','dir','lots','open','close','ot','ct','closedBy','tp','sl','pl'].forEach(function (key) {

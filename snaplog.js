@@ -194,11 +194,14 @@
         'Draft ' + (index + 1) + ' · ' + entry.name));
       card.appendChild(el('p', { style: 'font-size:12px;color:#93c5fd;margin:0 0 9px' },
         'OCR confidence: ' + Math.round(d.confidence) + '%. This is an overall OCR score, not proof that each field is correct. P/L currency detected: ' + (d.plCurrency || 'not identified') + '.'));
-      if (d.timeSecondsPresent) card.appendChild(el('p', { style: 'font-size:12px;color:#fbbf24;margin:0 0 9px' },
-        'The screenshot includes seconds. The current journal form stores time only to the minute; seconds will not be retained.'));
       if (d.confidence < 70) {
         card.appendChild(el('p', { style: 'font-size:12px;color:#fbbf24;margin:0 0 9px' },
           'Low overall OCR confidence. Compare every extracted value with the screenshot.'));
+      }
+      if (Array.isArray(d.reviewFlags) && d.reviewFlags.length) {
+        d.reviewFlags.forEach(function (flag) {
+          card.appendChild(el('p', { style: 'font-size:12px;color:#fbbf24;margin:0 0 9px' }, 'Review required: ' + flag));
+        });
       }
       if (d.missing.length) {
         card.appendChild(el('p', { style: 'font-size:12px;color:#fbbf24;margin:0 0 9px' },
@@ -222,6 +225,7 @@
           style: 'display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px;border:1px solid #475569;border-radius:7px;background:#0e1622;color:#fff;font-size:14px'
         });
         if (field[2] === 'number') input.setAttribute('inputmode', 'decimal');
+        if (field[2] === 'datetime-local') input.setAttribute('step', '1');
         input.addEventListener('input', function () {
           d[field[0]] = input.value;
           d.missing = fields.map(function (f) { return f[0]; }).filter(function (key) {
