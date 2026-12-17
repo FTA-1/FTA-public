@@ -158,6 +158,7 @@
 
   function parse(text, confidence) {
     var lines = linesOf(text);
+    var reviewFlags = [];
     var raw = {
       ref: findValue(lines, ['Ticket(?: number)?', 'Deal(?: number)?', 'Order(?: number)?', 'Position(?: id)?', 'Reference']),
       pair: findValue(lines, ['Symbol', 'Instrument', 'Market']),
@@ -225,6 +226,7 @@
         return !/^\s*(?:swap|commission|comm)\b/i.test(line) && signedMoneyPattern.test(line);
       });
       if (plCandidates.length === 1) raw.pl = plCandidates[0];
+      else if (plCandidates.length > 1) reviewFlags.push('Multiple signed P/L readings were found. Confirm the broker-reported sign and amount from the screenshot.');
     }
     var currencyMatch = raw.pl.match(/[+-]?\s*[\d.,]+\s*([A-Z]{3,5})\b/i);
     var draft = {
@@ -253,6 +255,7 @@
       tf: '',
       confidence: Number(confidence) || 0,
       missing: [],
+      reviewFlags: reviewFlags,
       rawText: String(text || '')
     };
     ['ref','pair','dir','lots','open','close','ot','ct','closedBy','tp','sl','pl'].forEach(function (key) {
