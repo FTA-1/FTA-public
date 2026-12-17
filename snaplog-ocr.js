@@ -218,6 +218,7 @@
     var summaryPLConflict = distinctSummaryPL.length > 1;
     if (distinctSummaryPL.length === 1) raw.pl = distinctSummaryPL[0].value;
     else if (summaryPLConflict) {
+      raw.pl = '';
       reviewFlags.push('Multiple P/L readings were found across OCR lines. Confirm the broker-reported amount and sign from the screenshot.');
     }
 
