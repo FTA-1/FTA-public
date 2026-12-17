@@ -228,7 +228,7 @@ test('recognises symbol even when OCR omits TP/SL and reads wrapped broker P/L',
     '+0.55 USD',
     'Sell 0.01 at 3873.428 3872.879',
     'Closed by User'
-  ].join('\\n'), 89);
+  ].join('\n'), 89);
   assert.equal(draft.pair, 'XAU/USD247');
   assert.equal(draft.pl, '0.55');
   assert.equal(draft.plCurrency, 'USD');
@@ -237,7 +237,7 @@ test('recognises symbol even when OCR omits TP/SL and reads wrapped broker P/L',
 
 test('extracts broker P/L when OCR includes a currency symbol before the amount', () => {
   const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(
-    '@ XAU/USD247 +$0.55 USD\\nSell 0.01 at 3873.428 3872.879', 89
+    '@ XAU/USD247 +$0.55 USD\nSell 0.01 at 3873.428 3872.879', 89
   );
   assert.equal(draft.pair, 'XAU/USD247');
   assert.equal(draft.pl, '0.55');
@@ -272,5 +272,36 @@ test('extracts XAU symbol, SELL side and volume when OCR reads @ as FF and SELL 
   assert.equal(draft.closedBy, 'MANUAL');
   assert.equal(draft.sl, '3877.759');
   assert.equal(draft.tp, '3863.731');
+  assert.deepEqual(Array.from(draft.missing), []);
+});
+
+test('extracts standalone BTC from the isolated header OCR pass', () => {
+  const text = [
+    '#584729589',
+    '@ sic si -5.41 USD',
+    'Buy 0.05 at 63385.52 63277.30',
+    'Open Price 63385.52',
+    'Close Price 63277.30',
+    'Open time 19 Nov 2026 17:16:13',
+    'Close time 19 Nov 2026 17:19:12',
+    'Closed by (Stop Loss',
+    'Swap 0.00 USD',
+    'Commission 0.00 USD',
+    'Stop Loss 63,277.30',
+    'Take Profit 63,617.30',
+    'BTC TP SL -5.41 USD'
+  ].join('\n');
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(text, 90);
+  assert.equal(draft.ref, '584729589');
+  assert.equal(draft.pair, 'BTC');
+  assert.equal(draft.dir, 'BUY');
+  assert.equal(draft.lots, '0.05');
+  assert.equal(draft.open, '63385.52');
+  assert.equal(draft.close, '63277.30');
+  assert.equal(draft.pl, '-5.41');
+  assert.equal(draft.plCurrency, 'USD');
+  assert.equal(draft.closedBy, 'SL');
+  assert.equal(draft.sl, '63277.30');
+  assert.equal(draft.tp, '63617.30');
   assert.deepEqual(Array.from(draft.missing), []);
 });
