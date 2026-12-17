@@ -155,7 +155,7 @@
     /* Exness summary rows are frequently misread by OCR:
        "@ XAU/USD247" can become "FF XAU/USD247". Find the instrument token
        on a broker summary row instead of depending on the @ glyph. */
-    var symbolTokenPattern = /\b(BTC|ETH|XAU|XAG|(?:EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY|ZAR){2}[A-Z0-9]*|[A-Z]{2,5}\/[A-Z0-9]{3,10})\b/i;
+    var symbolTokenPattern = /\b([A-Z]{2,5}\/[A-Z0-9]{3,10}|BTC|ETH|XAU|XAG|(?:EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY|ZAR){2}[A-Z0-9]*)\b/i;
     var taggedSummaryLines = lines.filter(function (line) {
       return symbolTokenPattern.test(line) &&
         (/@|^\s*F{1,2}\s+/i.test(line) || /\bTP\b|\bSL\b/i.test(line) ||
