@@ -338,7 +338,7 @@ test('collapses duplicate full-image and header OCR summary readings without bla
     'Sel! 0.01 at 3872.891 3873.820',
     'FF XAU/USD247 TP SL -0.93 USD',
     'XAU/USD247 TP SL -0.93 USD'
-  ].join('\\n'), 88);
+  ].join('\n'), 88);
   assert.equal(draft.pair, 'XAU/USD247');
   assert.equal(draft.dir, 'SELL');
   assert.equal(draft.lots, '0.01');
@@ -353,8 +353,8 @@ test('keeps symbol but blanks P/L when duplicate OCR summary passes disagree on 
     'BTC TP SL -5.41 USD',
     'BTC TP SL 5.41 USD',
     'Buy 0.05 at 63385.52 63277.30'
-  ].join('\\n'), 88);
+  ].join('\n'), 88);
   assert.equal(draft.pair, 'BTC');
   assert.equal(draft.pl, '');
-  assert.ok(draft.reviewFlags.some(flag => /Multiple P\\/L readings/.test(flag)));
+  assert.ok(draft.reviewFlags.some(flag => flag.includes('Multiple P/L readings')));
 });
