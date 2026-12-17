@@ -237,7 +237,7 @@ test('recognises symbol even when OCR omits TP/SL and reads wrapped broker P/L',
 
 test('extracts broker P/L when OCR includes a currency symbol before the amount', () => {
   const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(
-    '@ XAU/USD247 +$0.55 USD\\nSell 0.01 at 3873.428 3872.879', 89
+    '@ XAU/USD247 +$0.55 USD\nSell 0.01 at 3873.428 3872.879', 89
   );
   assert.equal(draft.pair, 'XAU/USD247');
   assert.equal(draft.pl, '0.55');
