@@ -183,9 +183,9 @@
        on a broker summary row instead of depending on the @ glyph. */
     var symbolTokenPattern = /\b([A-Z]{2,5}\/[A-Z0-9]{3,10}|BTC|ETH|XAU|XAG|(?:EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY|ZAR){2}[A-Z0-9]*)\b/i;
     var taggedSummaryLines = summaryLines.filter(function (line) {
-      return (symbolTokenPattern.test(line) || /^\\s*@\\s*(?:sic|src)\\s+si\\b/i.test(line)) &&
-        (/@|^\\s*F{1,2}\\s+/i.test(line) || /\\bTP\\b|\\bSL\\b/i.test(line) ||
-          /[+-]?\\s*[$€£R]?\\s*[0-9][0-9.,]*\\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\\b/i.test(line));
+      return (symbolTokenPattern.test(line) || /^\s*@\s*(?:sic|src)\s+si\b/i.test(line)) &&
+        (/@|^\s*F{1,2}\s+/i.test(line) || /\bTP\b|\bSL\b/i.test(line) ||
+          /[+-]?\s*[$€£R]?\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i.test(line));
     });
 
     /* Some Exness BTC headers are consistently OCR'd as "sic si" or
@@ -194,7 +194,7 @@
     taggedSummaryLines.forEach(function (line) {
       var symbolMatch = line.match(symbolTokenPattern);
       if (symbolMatch) taggedSymbols.push(symbolMatch[1]);
-      if (/^\\s*@\\s*(?:sic|src)\\s+si\\b/i.test(line)) taggedSymbols.push('BTC');
+      if (/^\s*@\s*(?:sic|src)\s+si\b/i.test(line)) taggedSymbols.push('BTC');
     });
     var distinctSymbols = taggedSymbols.filter(function (value, index, all) {
       return all.indexOf(value) === index;
@@ -210,14 +210,14 @@
        consult the crop only when the full-image pass has no P/L amount. */
     function summaryMoneyCandidates(sourceLines) {
       var candidates = [];
-      var money = /([+-]\\s*)?[$€£R]?\\s*([0-9][0-9.,]*)\\s*(USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\\b/i;
+      var money = /([+-]\s*)?[$€£R]?\s*([0-9][0-9.,]*)\s*(USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
       sourceLines.forEach(function (line) {
-        if (/^\\s*(?:swap|commission|comm)\\b/i.test(line) ||
-            /^\\s*(?:open|close)\\s*(?:price|time)\\b/i.test(line)) return;
-        if (!/^\\s*(?:@|F{1,2}\\s)/i.test(line)) return;
+        if (/^\s*(?:swap|commission|comm)\b/i.test(line) ||
+            /^\s*(?:open|close)\s*(?:price|time)\b/i.test(line)) return;
+        if (!/^\s*(?:@|F{1,2}\s)/i.test(line)) return;
         var match = line.match(money);
         if (!match) return;
-        var sign = match[1] && match[1].replace(/\\s/g, '') === '-' ? '-' : '';
+        var sign = match[1] && match[1].replace(/\s/g, '') === '-' ? '-' : '';
         var amount = numberValue(sign + match[2]);
         if (amount) candidates.push({ value: amount, currency: match[3].toUpperCase() });
       });
@@ -363,6 +363,8 @@
             var headerText = headerData.text || '';
             return {
               text: fullText + (headerText ? '\n' + headerText : ''),
+              fullText: fullText,
+              headerText: headerText,
               confidence: fullData.confidence || 0
             };
           }).catch(function () {
