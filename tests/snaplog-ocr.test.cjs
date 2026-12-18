@@ -374,12 +374,12 @@ test('uses full-image signed BTC P/L and corrects Exness BTC header OCR substitu
     'Commission 0.00 USD',
     'Stop Loss 63,277.30',
     'Take Profit 63,617.30'
-  ].join('\\n');
+  ].join('\n');
   const header = [
     '#584729589',
     '@ src si 5.41 USD',
     'Buy 0.05 at 63385.52 63277.30'
-  ].join('\\n');
+  ].join('\n');
   const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(full, 88, header);
   assert.equal(draft.pair, 'BTC');
   assert.equal(draft.dir, 'BUY');
@@ -406,12 +406,12 @@ test('uses full-image signed XAU P/L when enlarged header OCR drops the minus si
     'Commission 0.00 USD',
     'Stop Loss 3,696.429',
     'Take Profit 3,725.198'
-  ].join('\\n');
+  ].join('\n');
   const header = [
     '#584741542',
     'CF XAU/USD247 TP SL 2.94 USD',
     'Buy 0.01 at 3698.598 3695.660'
-  ].join('\\n');
+  ].join('\n');
   const draft = sandbox.window.FTA_SNAPLOG_OCR.parse(full, 88, header);
   assert.equal(draft.pair, 'XAU/USD247');
   assert.equal(draft.pl, '-2.94');
