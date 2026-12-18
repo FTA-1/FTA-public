@@ -213,7 +213,7 @@
         ['open','Open price','number'], ['close','Close price','number'],
         ['ot','Open time (as displayed; no timezone conversion)','datetime-local'], ['ct','Close time (as displayed; no timezone conversion)','datetime-local'],
         ['tp','Take profit','number'], ['sl','Stop loss','number'],
-        ['closedBy','Closed by: TP / SL / MANUAL','text'], ['pl','Profit / loss (as displayed)','number'],
+        ['closedBy','Closed by: TP / SL / MANUAL','text'], ['pl','Profit / loss (as displayed)','text'],
         ['swap','Swap','number'], ['comm','Commission','number'], ['tf','Timeframe (leave blank if absent)','text']
       ];
       fields.forEach(function (field) {
@@ -225,6 +225,11 @@
           style: 'display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px;border:1px solid #475569;border-radius:7px;background:#0e1622;color:#fff;font-size:14px'
         });
         if (field[2] === 'number') input.setAttribute('inputmode', 'decimal');
+        if (field[0] === 'pl') {
+          input.setAttribute('inputmode', 'text');
+          input.setAttribute('autocomplete', 'off');
+          input.setAttribute('spellcheck', 'false');
+        }
         if (field[2] === 'datetime-local') input.setAttribute('step', '1');
         input.addEventListener('input', function () {
           d[field[0]] = input.value;
