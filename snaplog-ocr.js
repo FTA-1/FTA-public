@@ -156,8 +156,10 @@
     return make(date.y,date.mo,date.d,time.h,time.m,time.s,time.ap);
   }
 
-  function parse(text, confidence) {
+  function parse(text, confidence, headerText) {
     var lines = linesOf(text);
+    var headerLines = linesOf(headerText || '');
+    var summaryLines = lines.concat(headerLines);
     var reviewFlags = [];
     var raw = {
       ref: findValue(lines, ['Ticket(?: number)?', 'Deal(?: number)?', 'Order(?: number)?', 'Position(?: id)?', 'Reference']),
@@ -180,27 +182,19 @@
        "@ XAU/USD247" can become "FF XAU/USD247". Find the instrument token
        on a broker summary row instead of depending on the @ glyph. */
     var symbolTokenPattern = /\b([A-Z]{2,5}\/[A-Z0-9]{3,10}|BTC|ETH|XAU|XAG|(?:EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY|ZAR){2}[A-Z0-9]*)\b/i;
-    var taggedSummaryLines = lines.filter(function (line) {
-      return symbolTokenPattern.test(line) &&
+    var taggedSummaryLines = summaryLines.filter(function (line) {
+      return (symbolTokenPattern.test(line) || /^\s*@\s*(?:sic|src)\s+si\b/i.test(line)) &&
         (/@|^\s*F{1,2}\s+/i.test(line) || /\bTP\b|\bSL\b/i.test(line) ||
           /[+-]?\s*[$€£R]?\s*[0-9][0-9.,]*\s*(?:USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i.test(line));
     });
 
-    /* Full-image and enlarged-header OCR are two readings of the SAME trade.
-       Collapse repeated symbol/P-L values across passes instead of requiring
-       exactly one matching line. Keep genuinely different values unresolved. */
+    /* Some Exness BTC headers are consistently OCR'd as "sic si" or
+       "src si". Correct only these exact summary-header substitutions. */
     var taggedSymbols = [];
-    var taggedPLCandidates = [];
-    var summaryMoneyPattern = /[+-]?\s*[$€£R]?\s*[0-9][0-9.,]*\s*(USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
     taggedSummaryLines.forEach(function (line) {
       var symbolMatch = line.match(symbolTokenPattern);
       if (symbolMatch) taggedSymbols.push(symbolMatch[1]);
-      var moneyMatch = line.match(summaryMoneyPattern);
-      if (moneyMatch) {
-        var amount = numberValue(moneyMatch[0]);
-        var currency = moneyMatch[1].toUpperCase();
-        if (amount) taggedPLCandidates.push({ value: amount, currency: currency });
-      }
+      if (/^\s*@\s*(?:sic|src)\s+si\b/i.test(line)) taggedSymbols.push('BTC');
     });
     var distinctSymbols = taggedSymbols.filter(function (value, index, all) {
       return all.indexOf(value) === index;
@@ -210,18 +204,48 @@
       reviewFlags.push('Multiple symbol readings were found. Confirm the instrument from the screenshot.');
     }
 
-    var distinctSummaryPL = taggedPLCandidates.filter(function (candidate, index, all) {
-      return all.findIndex(function (other) {
-        return other.value === candidate.value && other.currency === candidate.currency;
-      }) === index;
-    });
-    var summaryPLConflict = distinctSummaryPL.length > 1;
-    if (distinctSummaryPL.length === 1) raw.pl = distinctSummaryPL[0].value + ' ' + distinctSummaryPL[0].currency;
-    else if (summaryPLConflict) {
-      raw.pl = '';
-      reviewFlags.push('Multiple P/L readings were found across OCR lines. Confirm the broker-reported amount and sign from the screenshot.');
+    /* The full-image pass is the primary source for signed broker P/L.
+       The enlarged crop is a secondary symbol-recovery pass and may lose a
+       minus sign. Use one unambiguous summary amount from the full image;
+       consult the crop only when the full-image pass has no P/L amount. */
+    function summaryMoneyCandidates(sourceLines) {
+      var candidates = [];
+      var money = /([+-]\s*)?[$€£R]?\s*([0-9][0-9.,]*)\s*(USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
+      sourceLines.forEach(function (line) {
+        if (/^\s*(?:swap|commission|comm)\b/i.test(line) ||
+            /^\s*(?:open|close)\s*(?:price|time)\b/i.test(line)) return;
+        if (!/^\s*(?:@|F{1,2}\s)/i.test(line)) return;
+        var match = line.match(money);
+        if (!match) return;
+        var sign = match[1] && match[1].replace(/\s/g, '') === '-' ? '-' : '';
+        var amount = numberValue(sign + match[2]);
+        if (amount) candidates.push({ value: amount, currency: match[3].toUpperCase() });
+      });
+      return candidates.filter(function (candidate, index, all) {
+        return all.findIndex(function (other) {
+          return other.value === candidate.value && other.currency === candidate.currency;
+        }) === index;
+      });
     }
 
+    var primaryPL = summaryMoneyCandidates(lines);
+    var secondaryPL = summaryMoneyCandidates(headerLines);
+    if (primaryPL.length === 1) {
+      /* The broker summary row outranks a generic Profit line that may belong
+         to an overlapping panel or a different trade in the same screenshot. */
+      raw.pl = primaryPL[0].value + ' ' + primaryPL[0].currency;
+    } else if (primaryPL.length > 1) {
+      raw.pl = '';
+      reviewFlags.push('Multiple P/L readings in the full screenshot. Confirm the broker-reported amount and sign.');
+    } else if (!raw.pl && primaryPL.length === 0 && secondaryPL.length === 1) {
+      raw.pl = secondaryPL[0].value + ' ' + secondaryPL[0].currency;
+    } else if (!raw.pl && primaryPL.length === 0 && secondaryPL.length > 1) {
+      reviewFlags.push('Multiple P/L readings in the enlarged header. Confirm the broker-reported amount and sign.');
+    }
+
+    /* Backward-compatible parsing when callers provide one combined OCR
+       string rather than separately identified passes. */
+    var summaryPLConflict = false;
     /* Broker summary rows often contain "Buy 0.05 at ..." without field labels. */
     if (!raw.ref) {
       var refLine = lines.find(function (line) { return /^#\s*\d{5,}$/.test(line); });
@@ -242,7 +266,7 @@
         }
       }
     }
-    if (!raw.pl && !summaryPLConflict) {
+    if (!raw.pl && !summaryPLConflict && headerText === undefined) {
       /* P/L may wrap onto another OCR line or be repeated by the two OCR
          passes. Compare normalized amount+currency, not raw line count. */
       var moneyPattern = /[+-]?\s*[$€£R]?\s*[0-9][0-9.,]*\s*(USD|EUR|GBP|ZAR|AUD|CAD|CHF|JPY|NZD)\b/i;
@@ -320,7 +344,7 @@
         /* Re-read the broker summary strip enlarged. Do not invent a symbol
            if neither OCR pass can identify it. */
         if (typeof window.createImageBitmap !== 'function' || !document.createElement) {
-          return { text: fullText, confidence: fullData.confidence || 0 };
+          return { text: fullText, fullText: fullText, headerText: '', confidence: fullData.confidence || 0 };
         }
         return window.createImageBitmap(file).then(function (bitmap) {
           var cropHeight = Math.max(1, Math.floor(bitmap.height * 0.20));
@@ -342,6 +366,8 @@
             var headerText = headerData.text || '';
             return {
               text: fullText + (headerText ? '\n' + headerText : ''),
+              fullText: fullText,
+              headerText: headerText,
               confidence: fullData.confidence || 0
             };
           }).catch(function () {
@@ -355,7 +381,7 @@
       return {
         text: result.text || '',
         confidence: result.confidence || 0,
-        draft: parse(result.text || '', result.confidence || 0)
+        draft: parse(result.fullText || result.text || '', result.confidence || 0, result.headerText)
       };
     });
   }
