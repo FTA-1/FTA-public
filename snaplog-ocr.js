@@ -230,9 +230,12 @@
 
     var primaryPL = summaryMoneyCandidates(lines);
     var secondaryPL = summaryMoneyCandidates(headerLines);
-    if (!raw.pl && primaryPL.length === 1) {
+    if (primaryPL.length === 1) {
+      /* The broker summary row outranks a generic Profit line that may belong
+         to an overlapping panel or a different trade in the same screenshot. */
       raw.pl = primaryPL[0].value + ' ' + primaryPL[0].currency;
-    } else if (!raw.pl && primaryPL.length > 1) {
+    } else if (primaryPL.length > 1) {
+      raw.pl = '';
       reviewFlags.push('Multiple P/L readings in the full screenshot. Confirm the broker-reported amount and sign.');
     } else if (!raw.pl && primaryPL.length === 0 && secondaryPL.length === 1) {
       raw.pl = secondaryPL[0].value + ' ' + secondaryPL[0].currency;
