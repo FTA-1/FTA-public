@@ -427,7 +427,7 @@ test('prefers the unique broker summary symbol over a corrupted Symbol-label rea
     'Symbol XAU/USD',
     'FF XAU/USD247 TP SL -1.00 USD',
     'Sell 0.01 at 3596.537 3597.537'
-  ].join('\\n'), 82);
+  ].join('\n'), 82);
   assert.equal(draft.pair, 'XAU/USD247');
   assert.deepEqual(Array.from(draft.reviewFlags), []);
 });
@@ -439,7 +439,7 @@ test('does not choose a symbol when broker summary rows conflict', () => {
     'FF XAU/USD247 TP SL -1.00 USD',
     'FF BTC TP SL -1.00 USD',
     'Sell 0.01 at 3596.537 3597.537'
-  ].join('\\n'), 82);
+  ].join('\n'), 82);
   assert.equal(draft.pair, '');
   assert.ok(draft.reviewFlags.some(flag => /Conflicting symbol readings/.test(flag)));
   assert.ok(draft.missing.includes('pair'));
