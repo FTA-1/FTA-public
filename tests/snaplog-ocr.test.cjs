@@ -419,3 +419,28 @@ test('uses full-image signed XAU P/L when enlarged header OCR drops the minus si
   assert.equal(draft.dir, 'BUY');
   assert.equal(draft.lots, '0.01');
 });
+
+test('prefers one broker-summary symbol over a corrupted Symbol label', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse([
+    'Ticket 623151159',
+    'Symbol XAU/USD',
+    'Type Buy',
+    'Volume 0.01',
+    '@ XAU/USD247 TP SL -1.00 USD',
+    'Buy 0.01 at 3698.598 3697.598'
+  ].join('\\n'), 84);
+  assert.equal(draft.pair, 'XAU/USD247');
+  assert.deepEqual(Array.from(draft.reviewFlags), []);
+});
+
+test('blanks the symbol and flags review when broker-summary symbols conflict', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse([
+    'Ticket 623151159',
+    'Symbol XAU/USD',
+    '@ XAU/USD247 TP SL -1.00 USD',
+    '@ BTC TP SL +2.00 USD'
+  ].join('\\n'), 80);
+  assert.equal(draft.pair, '');
+  assert.ok(draft.missing.includes('pair'));
+  assert.ok(draft.reviewFlags.some(flag => /Multiple symbol readings/.test(flag)));
+});
