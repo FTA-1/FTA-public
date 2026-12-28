@@ -444,3 +444,33 @@ test('blanks the symbol and flags review when broker-summary symbols conflict', 
   assert.ok(draft.missing.includes('pair'));
   assert.ok(draft.reviewFlags.some(flag => /Multiple symbol readings/.test(flag)));
 });
+
+
+test('recognises BTC when Exness header OCR inserts w: "@ sic w si"', () => {
+  const draft = sandbox.window.FTA_SNAPLOG_OCR.parse([
+    '#697843146',
+    '@ sic w si +0.78 USD',
+    'Sell 0.01 at 48057.58 47979.61',
+    'Open Price 48057.58',
+    'Close Price 47979.61',
+    'Open time 23 Dec 2026 01:38:39',
+    'Close time 23 Dec 2026 01:42:23',
+    'Closed by (Stop Loss)',
+    'Swap 0.00 USD',
+    'Commission 0.00 USD',
+    'Stop Loss 47,979.61',
+    'Take Profit 47,509.61'
+  ].join('\\n'), 90);
+  assert.equal(draft.ref, '697843146');
+  assert.equal(draft.pair, 'BTC');
+  assert.equal(draft.dir, 'SELL');
+  assert.equal(draft.lots, '0.01');
+  assert.equal(draft.open, '48057.58');
+  assert.equal(draft.close, '47979.61');
+  assert.equal(draft.ot, '2026-12-23T01:38:39');
+  assert.equal(draft.ct, '2026-12-23T01:42:23');
+  assert.equal(draft.closedBy, 'SL');
+  assert.equal(draft.pl, '0.78');
+  assert.equal(draft.plCurrency, 'USD');
+  assert.deepEqual(Array.from(draft.missing), []);
+});
