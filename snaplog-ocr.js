@@ -199,9 +199,14 @@
     var distinctSymbols = taggedSymbols.filter(function (value, index, all) {
       return all.indexOf(value) === index;
     });
-    if (!raw.pair && distinctSymbols.length === 1) raw.pair = distinctSymbols[0];
-    else if (!raw.pair && distinctSymbols.length > 1) {
-      reviewFlags.push('Multiple symbol readings were found. Confirm the instrument from the screenshot.');
+    /* A broker-tagged summary row is stronger evidence than a generic
+       Symbol/Instrument label, which OCR can misread or associate with an
+       overlapping panel. Override the label only when summary evidence is
+       unambiguous; conflicting summary candidates must be reviewed. */
+    if (distinctSymbols.length === 1) raw.pair = distinctSymbols[0];
+    else if (distinctSymbols.length > 1) {
+      raw.pair = '';
+      reviewFlags.push('Multiple symbol readings were found in broker summary rows. Confirm the instrument from the screenshot.');
     }
 
     /* The full-image pass is the primary source for signed broker P/L.
