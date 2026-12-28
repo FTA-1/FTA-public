@@ -460,7 +460,7 @@ test('recognises BTC when Exness header OCR inserts w: "@ sic w si"', () => {
     'Commission 0.00 USD',
     'Stop Loss 47,979.61',
     'Take Profit 47,509.61'
-  ].join('\\n'), 90);
+  ].join('\n'), 90);
   assert.equal(draft.ref, '697843146');
   assert.equal(draft.pair, 'BTC');
   assert.equal(draft.dir, 'SELL');
